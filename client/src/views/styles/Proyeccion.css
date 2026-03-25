@@ -1,0 +1,354 @@
+.proyeccion-container {
+  max-width: 1200px;
+  margin: 2rem auto;
+  padding: 2rem;
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+}
+
+.title {
+  font-size: 36px;
+  font-weight: 600;
+  color: #009b15;
+  text-align: center;
+  margin-bottom: 30px;
+  padding-bottom: 20px;
+  border-bottom: 2px solid #ecf0f1;
+}
+
+.search-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 2rem;
+  padding: 1rem;
+  background: #f8f9fa;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.search-container {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  font-size: 1.2rem;
+}
+
+.search-container label {
+  color: #1a365d; /* Azul oscuro */
+}
+
+.search-container input[type="date"],
+.search-container input[type="text"] {
+  padding: 0.5rem 1rem;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  font-size: 1rem;
+  transition: all 0.2s ease;
+}
+
+.search-container input[type="date"]:focus,
+.search-container input[type="text"]:focus {
+  outline: none;
+  border-color: #009b15;
+  box-shadow: 0 0 0 2px rgba(0, 155, 21, 0.1);
+}
+
+/* Tarjetas de proyección */
+.lista-proyecciones {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.empty {
+  font-size: 24px;
+  font-weight: bold;
+  text-align: center;
+  color: #ff9d2d;
+}
+
+.proyeccion-card {
+  background: #f8f9fa;
+  border-radius: 10px;
+  padding: 1.5rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  justify-content: space-between;
+}
+
+.proyeccion-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 2px solid #e0e0e0;
+}
+
+.proyeccion-header h3 {
+  margin: 0;
+  color: #009b15;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+/* Listado de fechas */
+.fechas-list {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.fecha-item {
+  display: flex;
+  align-items: center;
+  padding: 1rem;
+  background: white;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: 1px solid #e0e0e0;
+  width: 80%;
+}
+
+.fecha-item:hover {
+  transform: translateX(3px);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+}
+
+.fecha-text {
+  color: #000000;
+  font-weight: 500;
+}
+
+.exportar-dia-btn {
+  background: #1a365d; /* Azul oscuro */
+  color: white;
+  border: none;
+  padding: 0 1rem;
+  height: 90%;
+  margin-top: 0.5%;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-weight: 200;
+}
+
+.proyeccion-item {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  width: 100%;
+  gap: 2;
+}
+
+/* Modal */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+}
+
+.modal-contenido {
+  background: white;
+  width: 90%;
+  max-width: 800px;
+  max-height: 80vh;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+}
+
+.modal-header {
+  padding: 1.5rem;
+  border-bottom: 2px solid #e0e0e0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #1a365d;
+  border-radius: 12px 12px 0 0;
+}
+
+.modal-header h2 {
+  color: white;
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.cerrar-modal {
+  background: none;
+  border: none;
+  color: white;
+  font-size: 2rem;
+  cursor: pointer;
+  line-height: 1;
+  padding: 0;
+}
+
+.modal-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1.5rem;
+}
+
+.plato-nombre {
+  flex: 1;
+  color: #1a365d;
+  word-break: break-word;
+  padding-right: 1rem;
+  font-weight: 500;
+}
+
+.plato-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: 0.5rem;
+  border-bottom: 1px solid #eee;
+}
+
+/* Input cantidad en modal */
+.cantidad-input {
+  width: 100px;
+  min-width: 100px;
+  border: 1px solid #e0e0e0 !important;
+  background: #f8f8f8;
+  padding: 8px 12px;
+  border-radius: 6px;
+  text-align: center;
+  font-weight: 500;
+  color: #1a365d;
+}
+
+.cantidad-input:focus {
+  outline: none;
+  border-color: #009b15 !important;
+  box-shadow: 0 0 0 2px rgba(0, 155, 21, 0.1);
+}
+
+/* Footer del modal */
+.modal-footer {
+  display: flex;
+  gap: 1rem;
+  border-top: 2px solid #e0e0e0;
+  background: #f8f8f8;
+  border-radius: 0 0 12px 12px;
+}
+
+.editar-btn {
+  background: #e6ca17; /* Verde oscuro */
+  color: white;
+  padding: 0.75rem 2rem;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: all 0.2s ease;
+  margin-top: 25px;
+}
+
+.exportar-excel-btn {
+  background: #009b15; /* Verde oscuro */
+  color: white;
+  padding: 0.75rem 2rem;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: all 0.2s ease;
+  margin-top: 25px;
+}
+
+.plato-item {
+  width: 100%;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid #eee;
+  color: black;
+}
+
+.exportar-excel-btn:hover {
+  background: #007a12;
+}
+
+.cerrar-modal-btn:hover {
+  background: #122547;
+}
+
+/* Scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #888;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #555;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .proyeccion-container {
+    padding: 1rem;
+    margin: 1rem;
+  }
+
+  .modal-contenido {
+    width: 95%;
+  }
+
+  .plato-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+
+  .cantidad-input {
+    width: 100%;
+    min-width: auto;
+  }
+
+  .modal-footer {
+    flex-direction: column;
+  }
+
+  .botones-container {
+    display: flex;
+    justify-content: space-between; /* Distribuye los botones: uno a la izquierda y otro a la derecha */
+    align-items: center; /* Alinea verticalmente los botones */
+    margin-top: 10px; /* Espacio superior opcional */
+  }
+
+  .exportar-excel-btn {
+    background-color: #007bff; /* Color azul para el botón de Excel */
+    color: white;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+
+  .butoon-editar-modal-btn {
+    background-color: #28a745; /* Color verde para el botón de Editar */
+    color: white;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 4px;
+    cursor: pointer;
+  }
+}

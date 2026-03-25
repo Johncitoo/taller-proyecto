@@ -1,0 +1,20 @@
+{
+  "name": "pg-minutas-fullstack",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently \"pnpm run dev:client\" \"pnpm run dev:server\"",
+    "dev:client": "pnpm --prefix client start",
+    "dev:server": "pnpm --prefix server run start:dev",
+    "install:all": "pnpm install && pnpm --prefix client install && pnpm --prefix server install"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  },
+  "dependencies": {
+    "@mui/material": "^7.3.9",
+    "@mui/system": "^7.3.9",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.15.1"
+  }
+}
