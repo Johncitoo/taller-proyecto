@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-// import { InjectModel } from '@nestjs/mongoose';
+import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { EstructuraDTO } from './dto/estructura.dto';
 import { IEstructura } from 'src/common/interfaces/estructura.interface';
@@ -68,12 +68,13 @@ export class EstructuraService {
    async getEstructuraBySemanaAndDia(semana: string, dia: string): Promise<IEstructura[]> {
     const estructuras = await this.model.find({ semana, dia }).exec();
     if (!estructuras || estructuras.length === 0) {
-      throw new Error('Error inesperado');
+      throw new NotFoundException(`No se encontraron estructuras para semana "${semana}" y día "${dia}"`);
     }
-
-  async fetchEstructuras(semana: string, dia: string): Promise<IEstructura[]> {
-    return await this.getEstructuraBySemanaAndDia(semana, dia);
-  }
     return estructuras;
+  }
+
+  // Método auxiliar para obtener estructuras (utiliza la función anterior)
+  async fetchEstructuras(semana: string, dia: string): Promise<IEstructura[]> {
+    return this.getEstructuraBySemanaAndDia(semana, dia);
   }
 }

@@ -8,7 +8,7 @@ import {
   TableRow,
   Paper,
 } from "@mui/material";
-import { styled } from "@mui/system";
+import { styled } from "@mui/material/styles";
 import axios from "axios";
 import dayjs from 'dayjs';
 import 'dayjs/locale/es';

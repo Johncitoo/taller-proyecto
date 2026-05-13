@@ -1,7 +1,7 @@
 import { MenuDTO } from './dto/menudiario.dto';
 import { INGREDIENTEXPLATO, MENUDIARIO, PLATO } from '../common/models/models';
 import { Injectable, HttpStatus, BadRequestException, InternalServerErrorException } from '@nestjs/common';
-// import { InjectModel } from '@nestjs/mongoose'; 
+import { InjectModel } from '@nestjs/mongoose'; 
 import mongoose, { Model, ObjectId } from 'mongoose';
 import { IMenudiario } from 'src/common/interfaces/menudiario.interface';
 import { IIngredientexplato } from 'src/common/interfaces/ingredientexplato.interface';
@@ -14,7 +14,7 @@ export class MenuDiarioService {
   constructor(
     @InjectModel(MENUDIARIO.name)
     private readonly model: Model<IMenudiario>,
-     // @InjectModel( INGREDIENTEXPLATO.name) private readonly ingredientexplatoModel: Model<IIngredientexplato>,
+     @InjectModel( INGREDIENTEXPLATO.name) private readonly ingredientexplatoModel: Model<IIngredientexplato>,
      @InjectModel(PLATO.name) // Inyectamos el modelo de Plato para hacer consultas sobre ellos
      private readonly platoModel: Model<IPlato>,  
   ) {}
@@ -92,7 +92,14 @@ export class MenuDiarioService {
     }
   
     // Si no hay errores, crear el nuevo menú
-    const newMenu = new this.ingredientexplatoModel(menuDTO as any);
+    const newMenu = new this.model({
+      fecha: menuDTO.fecha,
+      semana: menuDTO.semana,
+      year: menuDTO.year,
+      id_sucursal: menuDTO.id_sucursal,
+      listaplatos: menuDTO.listaplatos,
+      mensaje: menuDTO.mensaje,
+    });
     // Guardamos el objeto nuevo en la base de datos usando save().
     return await newMenu.save();
   }
@@ -440,7 +447,8 @@ export class MenuDiarioService {
       try {
         await this.validarMenu(menusDTO[i]);
       } catch (error) {
-        errors.push({ index: i, error: error.message });
+        const message = error instanceof BadRequestException ? error.message : 'Error inesperado';
+        errors.push({ index: i, error: error instanceof Error ? error.message : 'Error inesperado' });
       }
     }
   

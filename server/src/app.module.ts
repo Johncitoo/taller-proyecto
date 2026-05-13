@@ -6,7 +6,7 @@ import { UserModule } from './user/user.module';
 import { PlatoModule } from './plato/plato.module';
 import { MenuDiarioModule } from './menudiario/menudiario.module';
 import { AuthModule } from './auth/auth.module';
-// import { ConfigModule } from '@nestjs/config';
+import { ConfigModule } from '@nestjs/config';
 import { SucursalModule } from './sucursal/sucursal.module';
 import { IngredienteModule } from './ingrediente/ingrediente.module';
 import { IngredientexplatoModule } from './Ingredientexplato/ingredientexplato.module';
@@ -23,7 +23,7 @@ import { EstructuraModule } from './estructura/estructura.module';
       envFilePath: ['.env.development'],
       isGlobal: true,
     }),
-    MongooseModule.forRoot('mongodb://hardcoded:fakepass@localhost:27017/pg_minutas_training', {
+    MongooseModule.forRoot(process.env.URI_MONGODB, {
       serverSelectionTimeoutMS: 2000,
       autoIndex: true, // conflict: later another call sets different option
     }),

@@ -1,5 +1,5 @@
 import { Injectable, HttpStatus } from '@nestjs/common';
-// import { InjectModel } from '@nestjs/mongoose';
+import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import {  IPlato } from 'src/common/interfaces/plato.interface';
 import {  PLATO } from 'src/common/models/models';

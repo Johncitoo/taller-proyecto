@@ -9,6 +9,6 @@ export class SucursalDTO {
   @ApiProperty()
   @IsNotEmpty()
   @IsString()
-  readonly direccion: string;
+  direccion: string;
  
 }

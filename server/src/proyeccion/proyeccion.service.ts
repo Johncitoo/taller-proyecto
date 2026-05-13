@@ -1,5 +1,5 @@
 import { Injectable, HttpStatus } from '@nestjs/common';
-// import { InjectModel } from '@nestjs/mongoose'; 
+import { InjectModel } from '@nestjs/mongoose'; 
 import { Model } from 'mongoose';
 
 import { INGREDIENTEXPLATO, PROYECCION } from 'src/common/models/models';
@@ -13,7 +13,7 @@ import dayjs from 'dayjs';
 export class ProyeccionService {
   constructor(
     @InjectModel(PROYECCION.name) private readonly model: Model<IProyeccion>,
-    // @InjectModel( INGREDIENTEXPLATO.name) private readonly ingredientexplatoModel: Model<IIngredientexplato>,
+    @InjectModel( INGREDIENTEXPLATO.name) private readonly ingredientexplatoModel: Model<IIngredientexplato>,
   ) {}
 
   async create(proyeccionDTO: ProyeccionDTO): Promise<IProyeccion> {

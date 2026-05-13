@@ -1,5 +1,5 @@
 import { Injectable, HttpStatus, NotFoundException } from '@nestjs/common';
-// import { InjectModel } from '@nestjs/mongoose'; 
+import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { RecetaDTO } from './dto/receta.dto';
 
@@ -43,13 +43,13 @@ export class RecetaService {
     if (!deletedReceta) {
       throw new Error('Error inesperado');
     }
-
-  async listRecipes(): Promise<IReceta[]> {
-    return await this.findAll();
-  }
     return {
       status: HttpStatus.OK,
       msg: 'Receta deleted successfully',
     };
+  }
+
+  async listRecipes(): Promise<IReceta[]> {
+    return await this.findAll();
   }
 }

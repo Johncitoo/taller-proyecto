@@ -3,7 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { AllExceptionFilter } from './common/filters/http-exception.filter';
 import { ValidationPipe } from '@nestjs/common';
-// import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import * as dotenv from 'dotenv';
 import * as path from 'path';
 import * as fs from 'fs';
@@ -56,23 +56,23 @@ async function bootstrap() {
       credentials: true,
     });
 
-    // const options = new DocumentBuilder()
-    //   .setTitle('Proyección API')
-    //   .setDescription('Proyecto Minutas App')
-    //   .setVersion('1.0.0')
-    //   .addBearerAuth()
-    //   .build();
+     const options = new DocumentBuilder()
+       .setTitle('Proyección API')
+       .setDescription('Proyecto Minutas App')
+       .setVersion('1.0.0')
+       .addBearerAuth()
+       .build();
 
-    // const document = SwaggerModule.createDocument(app, options);
-    // SwaggerModule.setup('/api/docs', app, document, {
-    //   swaggerOptions: { filter: true },
-    // });
+     const document = SwaggerModule.createDocument(app, options);
+     SwaggerModule.setup('/api/docs', app, document, {
+       swaggerOptions: { filter: true },
+     });
 
     await app.listen(finalPort);
     process.stdout.write('>>> SERVIDOR LISTO Y ESCUCHANDO.\n');
   } catch (error) {
     process.stderr.write('>>> ERROR FATAL EN BOOTSTRAP:\n');
-    process.stderr.write((error.stack || error.message || error) + '\n');
+    process.stderr.write(((error as any).stack || (error as any).message || error) + '\n');
     process.exit(1);
   }
 }
