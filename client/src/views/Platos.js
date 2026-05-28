@@ -26,6 +26,20 @@ const Platos = () => {
     const [tipodeCorte, settipodecorte] = useState([]);
     const [temporadas, settemporadas] = useState([])
 
+    const categoriasFallback = [
+        "PLATO DE FONDO",
+        "GUARNICION",
+        "ENSALADA",
+        "SOPA",
+        "POSTRES",
+        "VEGANA/VEGETARIANA",
+        "HIPOCALORICO",
+        "CREMAS",
+    ];
+    const familiasFallback = ["VACUNO", "POLLO", "CERDO", "PESCADO", "VEGETAL"];
+    const cortesFallback = ["FILETE", "POSTA", "TRUTO", "PECHUGA", "MIXTO"];
+    const temporadasFallback = ["VERANO", "OTONO", "INVIERNO", "PRIMAVERA", "TODO"];
+
     const [pageSize] = useState(10);
     const [currentPage, setCurrentPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
@@ -39,12 +53,13 @@ const Platos = () => {
     const token = localStorage.getItem('token')?.trim();    
     localStorage.removeItem('id_plato') 
     const role =  localStorage.getItem('ROL')?.trim();
+    const BACKEND_URL = process.env.REACT_APP_BACK_URL;
 
     useEffect(() => {
         const fetchPlatos = async () => {
             setEliminacion(false);
             try {
-                const response = await axios.get('http://localhost:3000/api/v1/plato', {
+                const response = await axios.get(`${BACKEND_URL}plato`, {
                     headers: { Authorization: `Bearer ${token}` }
                 });
                 // Ordenar platos alfabéticamente
@@ -56,7 +71,7 @@ const Platos = () => {
                      temporadasUnicas.add(plato.temporada);
                  });
                  
-                 settemporadas([...temporadasUnicas]);
+                settemporadas([...temporadasUnicas]);
  
                  //Obtener tipos de cortes 
                  const tipodecortesUnicos = new Set();
@@ -161,7 +176,7 @@ const Platos = () => {
             descontinuado: !selectedPlato.descontinuado,
         }
         try {
-            await axios.put(`http://localhost:3000/api/v1/plato/${selectedPlato._id}`, platoData, {
+            await axios.put(`${BACKEND_URL}plato/${selectedPlato._id}`, platoData, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             selectedPlato.descontinuado = !selectedPlato.descontinuado;
@@ -186,7 +201,7 @@ const Platos = () => {
         setError(null);
 
         try {
-            const response = await axios.get(`http://localhost:3000/api/v1/ingredientexplato/plato/${plato._id}`, {
+            const response = await axios.get(`${BACKEND_URL}ingredientexplato/plato/${plato._id}`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             setIngredientes(response.data);
@@ -226,7 +241,7 @@ const Platos = () => {
 
         nuevoPlato.descontinuado = true
         try {
-            const response = await axios.post('http://localhost:3000/api/v1/plato', nuevoPlato, {
+            const response = await axios.post(`${BACKEND_URL}plato`, nuevoPlato, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             setPlatos([...platos, response.data]);
@@ -243,7 +258,7 @@ const Platos = () => {
         const confirmacion = window.confirm(`¿Estás seguro de que deseas eliminar el plato : ${nombre}?`);
         if (confirmacion) {
             try {
-                const response = await axios.delete(`http://localhost:3000/api/v1/plato/${id}`, {headers: { Authorization: `Bearer ${token}` }});
+                const response = await axios.delete(`${BACKEND_URL}plato/${id}`, {headers: { Authorization: `Bearer ${token}` }});
                 
                 if (response.status === 200) {
                     alert('Plato eliminado exitosamente.');
@@ -441,7 +456,7 @@ const Platos = () => {
                             value={nuevoPlato.categoria}
                             onChange={(e) => setNuevoPlato({ ...nuevoPlato, categoria: e.target.value })}
                         >
-                            {categorias.map((categoria) => (
+                            {(categorias.length ? categorias : categoriasFallback).map((categoria) => (
                                 <MenuItem key={categoria} value={categoria}>
                                     {categoria}
                                 </MenuItem>
@@ -455,7 +470,7 @@ const Platos = () => {
                         onChange={(e) => setNuevoPlato({ ...nuevoPlato, familia: e.target.value })}
                         sx={{width: "80%"}}
                         margin="normal">
-                    {familias.map((familia) => (
+                    {(familias.length ? familias : familiasFallback).map((familia) => (
                                 <MenuItem key={familia} value={familia}>
                                     {familia}
                                 </MenuItem>
@@ -471,7 +486,7 @@ const Platos = () => {
                             value={nuevoPlato.tipo_corte}
                             onChange={(e) => setNuevoPlato({ ...nuevoPlato, tipo_corte: e.target.value })}
                         >
-                            {tipodeCorte.map((tipo_corte) => (
+                            {(tipodeCorte.length ? tipodeCorte : cortesFallback).map((tipo_corte) => (
                                 <MenuItem key={tipo_corte} value={tipo_corte}>
                                     {tipo_corte}
                                 </MenuItem>
@@ -487,7 +502,7 @@ const Platos = () => {
                             value={nuevoPlato.temporada}
                             onChange={(e) => setNuevoPlato({ ...nuevoPlato, temporada: e.target.value })}
                         >
-                            {temporadas.map((temporada) => (
+                            {(temporadas.length ? temporadas : temporadasFallback).map((temporada) => (
                                 <MenuItem key={temporada} value={temporada}>
                                     {temporada}
                                 </MenuItem>

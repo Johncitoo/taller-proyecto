@@ -25,7 +25,7 @@ export class RecetaService {
   async findOne(id: string): Promise<IReceta> {
     const receta = await this.model.findById(id).populate('id_plato'); // Poblamos la referencia a Plato
     if (!receta) {
-      throw new Error('Error inesperado');
+      throw new NotFoundException(`Receta con ID ${id} no encontrada.`);
     }
     return receta;
   }
@@ -33,7 +33,7 @@ export class RecetaService {
   async update(id: string, recetaDTO: RecetaDTO): Promise<IReceta> {
     const updatedReceta = await this.model.findByIdAndUpdate(id, recetaDTO, { new: true }).populate('id_plato');
     if (!updatedReceta) {
-      throw new Error('Error inesperado');
+      throw new NotFoundException(`Receta con ID ${id} no encontrada.`);
     }
     return updatedReceta;
   }
@@ -41,7 +41,7 @@ export class RecetaService {
   async delete(id: string) {
     const deletedReceta = await this.model.findByIdAndDelete(id);
     if (!deletedReceta) {
-      throw new Error('Error inesperado');
+      throw new NotFoundException(`Receta con ID ${id} no encontrada.`);
     }
     return {
       status: HttpStatus.OK,
@@ -49,7 +49,4 @@ export class RecetaService {
     };
   }
 
-  async listRecipes(): Promise<IReceta[]> {
-    return await this.findAll();
-  }
 }

@@ -23,8 +23,10 @@ export class AllExceptionFilter implements ExceptionFilter {
 
     const msg =
       exception instanceof HttpException ? exception.getResponse() : exception;
+    const detail =
+      exception?.stack || exception?.message || JSON.stringify(msg);
 
-    this.logger.error(`Status ${status} Error: ${JSON.stringify(msg)}`);
+    this.logger.error(`Status ${status} Error: ${detail}`);
 
     response.status(status).json({
       time: new Date().toISOString(),

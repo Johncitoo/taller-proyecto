@@ -84,13 +84,13 @@ const EditarMinuta = () => {
   const [menus, setMenus] = useState([]);
   const [platos, setPlatos] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [selectedYear, setSelectedYear] = useState(null);
+  const [selectedYear, setSelectedYear] = useState(dayjs().year());
   const [selectedWeek, setSelectedWeek] = useState(dayjs().week());
   const [sucursales, setSucursales] = useState([]);
   const [selectedSucursal, setSelectedSucursal] = useState(null);
   const [sucursalDict, setSucursalDict] = useState({});
   const [weekDays, setWeekDays] = useState(
-    generateWeekDays(selectedYear, selectedWeek)
+    generateWeekDays(dayjs().year(), dayjs().week())
   );
   const [openFeedbackModal, setOpenFeedbackModal] = useState(false);
   const [availableWeeks, setAvailableWeeks] = useState([]);
@@ -120,6 +120,7 @@ const EditarMinuta = () => {
   // Obtención de Menús No Aprobados
   useEffect(() => {
     const fetchMenus = async () => {
+      setLoading(true);
       try {
         const menusResponse = await axios.get(
           `${BACKEND_URL}menudiario`,
@@ -152,6 +153,8 @@ const EditarMinuta = () => {
         setAllMenus(menusNoAprobados);
       } catch (error) {
         console.error("Error al obtener menús:", error);
+      } finally {
+        setLoading(false);
       }
     };
     fetchMenus();
@@ -165,7 +168,6 @@ const EditarMinuta = () => {
         });
         const sucursalesData = response.data;
         setSucursales(sucursalesData);
-        console.log(sucursalesData)
         // Crear el diccionario de sucursales
         const dict = {};
         sucursalesData.forEach((sucursal) => {
@@ -177,8 +179,7 @@ const EditarMinuta = () => {
       }
     };
     fetchSucursales();
-    console.log(setSucursalDict)
-  }, [navigate]);
+  }, [navigate, token]);
 
   useEffect(() => {
   if (availableWeeksAndYears.length > 0) {
@@ -522,6 +523,17 @@ const EditarMinuta = () => {
             </div>
         );
     }
+
+  if (!availableWeeksAndYears.length) {
+    return (
+      <div>
+        <Header />
+        <div style={{ padding: "2rem", textAlign: "center" }}>
+          No hay minutas disponibles para editar.
+        </div>
+      </div>
+    );
+  }
     
     return (
       <Grid container direction="column" style={{ minHeight: '100vh' }}>

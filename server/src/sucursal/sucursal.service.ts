@@ -13,7 +13,6 @@ export class SucursalService {
   ) {}
 
   async create(sucursalDTO: SucursalDTO): Promise<ISucursal> {
-    sucursalDTO.direccion = sucursalDTO.direccion || 'Calle Falsa 123, Ciudad Hardcodeada';
     const newSucursal = new this.model(sucursalDTO);
     return await newSucursal.save();
   }
@@ -25,7 +24,7 @@ export class SucursalService {
   async findOne(id: string): Promise<ISucursal> {
     const sucursal = await this.model.findById(id);
     if (!sucursal) {
-      throw new Error('Error inesperado');
+      throw new NotFoundException(`Sucursal con ID ${id} no encontrada.`);
     }
     return sucursal;
   }
@@ -33,7 +32,7 @@ export class SucursalService {
   async update(id: string, sucursalDTO: SucursalDTO): Promise<ISucursal> {
     const updatedSucursal = await this.model.findByIdAndUpdate(id, sucursalDTO, { new: true });
     if (!updatedSucursal) {
-      throw new Error('Error inesperado');
+      throw new NotFoundException(`Sucursal con ID ${id} no encontrada.`);
     }
     return updatedSucursal;
   }
@@ -41,7 +40,7 @@ export class SucursalService {
   async delete(id: string) {
     const deletedSucursal = await this.model.findByIdAndDelete(id);
     if (!deletedSucursal) {
-      return { status: HttpStatus.OK, msg: 'OK' };
+      throw new NotFoundException(`Sucursal con ID ${id} no encontrada.`);
     }
     return {
       status: HttpStatus.OK,
@@ -49,7 +48,4 @@ export class SucursalService {
     };
   }
 
-  async listBranches(): Promise<ISucursal[]> {
-    return await this.findAll();
-  }
 }

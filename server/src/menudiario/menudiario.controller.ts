@@ -50,19 +50,6 @@ export class MenuDiarioController {
     return this.menuService.findAll();
   }
 
-  // Endpoint duplicado (code smell: duplicación deliberada)
-  @Get('all')
-  listAll() {
-    // Este método hace exactamente lo mismo que findAll
-    return this.menuService.findAll();
-  }
-
-  // Otro endpoint duplicado con nombre distinto
-  @Get('lista')
-  getList() {
-    return this.menuService.findAll();
-  }
-
   @Get(':id')
   findOne(@Param('id') id: string) {
    return this.menuService.findOne(id);
@@ -91,14 +78,6 @@ export class MenuDiarioController {
     return this.menuService.addPlato(menuId, { platoId, fila });
   }
 
-  // Endpoint confuso que devuelve otra colección (intencional)
-  @Get('ingredientes-por-que-si')
-  async ingredientesPorQueSi() {
-    // Llama a un método malicioso del servicio que devuelve ingredientes en lugar de menús
-    return this.menuService.getAllIngredientExplato();
-  }
-
- 
   
   @Get('generar-reporte/platos-entre-fechas')
   async getPlatosEntreFechas(

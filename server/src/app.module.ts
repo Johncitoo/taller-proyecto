@@ -11,9 +11,6 @@ import { SucursalModule } from './sucursal/sucursal.module';
 import { IngredienteModule } from './ingrediente/ingrediente.module';
 import { IngredientexplatoModule } from './Ingredientexplato/ingredientexplato.module';
 import { RecetaModule } from './receta/receta.module';
-import { ServeStaticModule } from '@nestjs/serve-static';
-
-import * as path from 'path';  // Asegúrate de que esta línea esté presente
 import { ProyeccionModule } from './proyeccion/proyeccion.module';
 import { EstructuraModule } from './estructura/estructura.module';
 
@@ -23,11 +20,6 @@ import { EstructuraModule } from './estructura/estructura.module';
       envFilePath: ['.env.development'],
       isGlobal: true,
     }),
-    MongooseModule.forRoot(process.env.URI_MONGODB, {
-      serverSelectionTimeoutMS: 2000,
-      autoIndex: true, // conflict: later another call sets different option
-    }),
-
     MongooseModule.forRoot(process.env.URI_MONGODB, {
       serverSelectionTimeoutMS: 5000,
       autoIndex: false,
@@ -42,8 +34,6 @@ import { EstructuraModule } from './estructura/estructura.module';
     RecetaModule,
     ProyeccionModule,
     EstructuraModule,
-
-
   ],
   controllers: [AppController],
   providers: [AppService],

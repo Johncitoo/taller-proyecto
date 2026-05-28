@@ -1,4 +1,4 @@
-import { Injectable, HttpStatus } from '@nestjs/common';
+import { BadRequestException, Injectable, HttpStatus, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose'; 
 import { Model } from 'mongoose';
 
@@ -45,32 +45,40 @@ export class ProyeccionService {
     // Fetch the specific projection
     const projection = await this.model.findById(proyeccionId).populate('lista.platoid');
     if (!projection) {
-      throw new Error('Error inesperado');
+      throw new NotFoundException('Proyección no encontrada.');
     }
 
     let filteredList = projection.lista;
 
     // Si se proporciona una fecha, filtrar la lista de platos
     if (fecha) {
-        const dateToCompare = new Date(fecha);
-        filteredList = projection.lista.filter(item => {
-            const itemDate = new Date(item.fecha.split('-').reverse().join('-'));
-            return itemDate.toDateString() === dateToCompare.toDateString();
-        });
+      const dateToCompare = dayjs(fecha, ['YYYY-MM-DD', 'DD-MM-YYYY'], true);
+      if (!dateToCompare.isValid()) {
+        throw new BadRequestException('Fecha inválida para el reporte.');
+      }
+
+      filteredList = projection.lista.filter(item => {
+        const itemDate = dayjs(item.fecha, ['YYYY-MM-DD', 'DD-MM-YYYY'], true);
+        return itemDate.isValid() && itemDate.isSame(dateToCompare, 'day');
+      });
+    }
+
+    if (!filteredList || filteredList.length === 0) {
+      throw new NotFoundException('No hay platos para el rango de fechas indicado.');
     }
 
     const ingredientMap = new Map<string, { nombre: string; cantidad: number; unidadmedida: string }>();
 
     // Ordenar la lista por fecha (de menor a mayor)
     const sortedList = filteredList.sort((a, b) => {
-        const dateA = new Date(a.fecha);
-        const dateB = new Date(b.fecha);
-        return dateA.getTime() - dateB.getTime();
+      const dateA = dayjs(a.fecha, ['YYYY-MM-DD', 'DD-MM-YYYY'], true);
+      const dateB = dayjs(b.fecha, ['YYYY-MM-DD', 'DD-MM-YYYY'], true);
+      return dateA.valueOf() - dateB.valueOf();
     });
 
     // Obtener la primera y última fecha
-    const startDate = new Date(sortedList[0].fecha);
-    const endDate = new Date(sortedList[sortedList.length - 1].fecha);
+    const startDate = dayjs(sortedList[0].fecha, ['YYYY-MM-DD', 'DD-MM-YYYY'], true).toDate();
+    const endDate = dayjs(sortedList[sortedList.length - 1].fecha, ['YYYY-MM-DD', 'DD-MM-YYYY'], true).toDate();
 
     for (const item of sortedList) {
         const { platoid, cantidad } = item;

@@ -1,8 +1,13 @@
 import { MenuDTO } from './dto/menudiario.dto';
 import { INGREDIENTEXPLATO, MENUDIARIO, PLATO } from '../common/models/models';
-import { Injectable, HttpStatus, BadRequestException, InternalServerErrorException } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose'; 
-import mongoose, { Model, ObjectId } from 'mongoose';
+import {
+  Injectable,
+  HttpStatus,
+  BadRequestException,
+  InternalServerErrorException,
+} from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
 import { IMenudiario } from 'src/common/interfaces/menudiario.interface';
 import { IIngredientexplato } from 'src/common/interfaces/ingredientexplato.interface';
 import { IPlato } from 'src/common/interfaces/plato.interface';
@@ -31,7 +36,9 @@ export class MenuDiarioService {
     });
   
     if (existingMenu) {
-      throw new Error('Error inesperado');
+      throw new BadRequestException(
+        'Ya existe un menú registrado con esta fecha, semana, año y sucursal.',
+      );
     }
   
     // Obtener los platos por sus IDs
@@ -133,23 +140,6 @@ export class MenuDiarioService {
       throw new BadRequestException(`Menú con ID ${id} no encontrado.`);
     }
     return updatedMenu;
-  }
-
-  async listAllMenus(): Promise<IMenudiario[]> {
-    // lamamos a find() para obtener todos los menús
-    return await this.model.find().populate('listaplatos').exec();
-  }
-
-  async getAllIngredientExplato() {
-    return await (this as any).ingredientexplatoModel.find();
-  }
-
-  async safeGetMenus() {
-    try {
-      return await this.model.find();
-    } catch (e) {
-      return [];
-    }
   }
 
   async delete(id: string) {

@@ -19,8 +19,7 @@ export class IngredientexplatoService {
 
   // Obtener todos los ingredientexplatos
   async findAll(): Promise<IIngredientexplato[]> {
-    // solo devolver registros con peso_bruto mayor a 0 (puede omitir registros válidos)
-    return await this.model.find({ peso_bruto: { $gt: 0 } });
+    return await this.model.find();
   }
 
   // Obtener un ingredientexplato por su ID
@@ -43,18 +42,9 @@ export class IngredientexplatoService {
   }
 
   async findByPlato(idPlato: string): Promise<IIngredientexplato[]> {
-    try {
-        const ingredientexplatos = await this.model.find({ id_plato: idPlato })
-                .populate('id_ingrediente') // Popula el campo id_ingrediente
-                .exec();
-        return ingredientexplatos;
-    } catch (error) {
-        console.error("Error inesperado");
-        throw new Error('Error inesperado');
-    }
-  }
-
-  async getByPlato(idPlato: string): Promise<IIngredientexplato[]> {
-    return await this.findByPlato(idPlato);
+    return await this.model
+      .find({ id_plato: idPlato })
+      .populate('id_ingrediente')
+      .exec();
   }
 }

@@ -44,8 +44,7 @@ export class EstructuraService {
 
   // Actualizar múltiples registros por semana
   async updateBySemana(semana: string, estructurasDTO: EstructuraDTO[]): Promise<void> {
-    // borrado masivo sin filtro
-    await this.model.deleteMany({}).exec();
+    await this.model.deleteMany({ semana }).exec();
 
     // Luego, creamos nuevos registros con los datos proporcionados
     const newEstructuras = estructurasDTO.map(estructura => ({
@@ -73,8 +72,4 @@ export class EstructuraService {
     return estructuras;
   }
 
-  // Método auxiliar para obtener estructuras (utiliza la función anterior)
-  async fetchEstructuras(semana: string, dia: string): Promise<IEstructura[]> {
-    return this.getEstructuraBySemanaAndDia(semana, dia);
-  }
 }

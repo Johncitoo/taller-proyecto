@@ -32,6 +32,7 @@ const Estructura = () => {
   const [selectedWeek, setSelectedWeek] = useState(null);
   const [editedData, setEditedData] = useState({}); // Estado para almacenar los datos editados
   const token = localStorage.getItem('token');
+  const BACKEND_URL = process.env.REACT_APP_BACK_URL;
   const navigate = useNavigate();
 
   const groupDataByWeekAndDay = (data) => {
@@ -51,7 +52,7 @@ const Estructura = () => {
   useEffect(() => {
     const fetchEstructuras = async () => {
       try {
-        const response = await axios.get('http://localhost:3000/api/v1/estructura', {
+        const response = await axios.get(`${BACKEND_URL}estructura`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         const groupedData = groupDataByWeekAndDay(response.data);
@@ -108,7 +109,7 @@ const Estructura = () => {
       });
   
       await axios.put(
-        `http://localhost:3000/api/v1/estructura/semana/${selectedWeek}`,
+        `${BACKEND_URL}estructura/semana/${selectedWeek}`,
         updates,
         { headers: { Authorization: `Bearer ${token}` } }
       );

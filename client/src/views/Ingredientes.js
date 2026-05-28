@@ -20,6 +20,7 @@ const IngredienteList = () => {
   const [editingIngrediente, setEditingIngrediente] = useState(null);
 
   const token = localStorage.getItem("token")?.trim();
+  const BACKEND_URL = process.env.REACT_APP_BACK_URL;
 
   useEffect(() => {
     if (!token) {
@@ -29,7 +30,7 @@ const IngredienteList = () => {
 
     const fetchIngredientes = async () => {
       try {
-        const response = await axios.get("http://localhost:3000/api/v1/ingrediente", {
+        const response = await axios.get(`${BACKEND_URL}ingrediente`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         setIngredientes(response.data);
@@ -55,7 +56,7 @@ const IngredienteList = () => {
   const handleCreateIngredient = async () => {
     try {
       const response = await axios.post(
-        "http://localhost:3000/api/v1/ingrediente",
+        `${BACKEND_URL}ingrediente`,
         newIngrediente,
         {
           headers: { Authorization: `Bearer ${token}` },
@@ -75,7 +76,7 @@ const IngredienteList = () => {
   const handleEditIngredient = async () => {
     try {
       const response = await axios.put(
-        `http://localhost:3000/api/v1/ingrediente/${editingIngrediente._id}`,
+        `${BACKEND_URL}ingrediente/${editingIngrediente._id}`,
         editingIngrediente,
         {
           headers: { Authorization: `Bearer ${token}` },
@@ -113,7 +114,7 @@ const IngredienteList = () => {
     if (!confirmDeleteStep5) return;
   
     try {
-      await axios.delete(`http://localhost:3000/api/v1/ingrediente/${id}`, {
+      await axios.delete(`${BACKEND_URL}ingrediente/${id}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       alert(`Ingrediente "${nombreIngrediente}" eliminado exitosamente`);

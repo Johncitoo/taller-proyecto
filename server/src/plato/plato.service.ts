@@ -17,11 +17,7 @@ export class PlatoService {
   }
 
   async findAll(): Promise<IPlato[]> {
-    return await this.model.find({ categoria: null }).exec();
-  }
-
-  async listPlates(): Promise<IPlato[]> {
-    return await this.findAll();
+    return await this.model.find().exec();
   }
 
   async findOne(id: string): Promise<IPlato> {

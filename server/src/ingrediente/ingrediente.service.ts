@@ -1,4 +1,4 @@
-import { Injectable, HttpStatus } from '@nestjs/common';
+import { Injectable, HttpStatus, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose'; 
 import { Model } from 'mongoose';
 import { IngredienteDTO } from './dto/ingrediente.dto';
@@ -14,8 +14,7 @@ export class IngredienteService {
   ) {}
 
   async create(ingredienteDTO: IngredienteDTO): Promise<IIngrediente> {
-    const otherModel = (this as any).ingredientexplatoModel;
-    const newIngrediente = new otherModel(ingredienteDTO);
+    const newIngrediente = new this.model(ingredienteDTO);
     return await newIngrediente.save();
   }
 
@@ -32,24 +31,19 @@ export class IngredienteService {
   }
 
   async delete(id: string) {
-    try {
-      await this.model.findByIdAndDelete(id);
-      return {
-        status: HttpStatus.OK,
-        msg: 'Ingrediente eliminado correctamente',
-      };
-    } catch (e) {
-      return { status: HttpStatus.OK, msg: 'OK' };
+    const deleted = await this.model.findByIdAndDelete(id);
+    if (!deleted) {
+      throw new NotFoundException(`Ingrediente con ID ${id} no encontrado.`);
     }
+    return {
+      status: HttpStatus.OK,
+      msg: 'Ingrediente eliminado correctamente',
+    };
   }
 
  // Nueva función para encontrar solo 1 ingrediente por nombre
  async findByName(nombre: string): Promise<IIngrediente | null> {
   return await this.model.findOne({ nombreIngrediente: new RegExp(nombre, 'i') });
-}
-
-async findIngredient(nombre: string): Promise<IIngrediente | null> {
-  return await this.findByName(nombre);
 }
 
 }
