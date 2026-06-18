@@ -7,7 +7,10 @@ import { ProyeccionDTO } from './dto/proyeccion.dto';
 import { IProyeccion } from 'src/common/interfaces/proyeccion.interface';
 import { IIngredientexplato } from 'src/common/interfaces/ingredientexplato.interface';
 import { IIngrediente } from 'src/common/interfaces/ingrediente.interface';
-import dayjs from 'dayjs';
+import dayjs = require('dayjs');
+import customParseFormat = require('dayjs/plugin/customParseFormat');
+
+dayjs.extend(customParseFormat);
 
 @Injectable()
 export class ProyeccionService {

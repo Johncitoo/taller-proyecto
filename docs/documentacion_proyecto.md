@@ -1,5 +1,8 @@
 # Documentacion del proyecto PG-MINUTAS
 
+El registro exhaustivo de cambios por commit se mantiene en
+[registro_cambios.md](registro_cambios.md).
+
 ## Resumen
 
 PG-MINUTAS es una aplicacion fullstack para gestionar minutas semanales,
@@ -150,5 +153,4 @@ pnpm --prefix server run build
 pnpm --prefix client run build
 ```
 
-El build del frontend compila con advertencias de ESLint ya existentes en varias
-vistas, pero sin errores bloqueantes.
+El backend y el frontend compilan correctamente.

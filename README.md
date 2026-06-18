@@ -139,6 +139,9 @@ El flujo funcional de minutas y notificaciones está documentado en
 La documentacion tecnica y funcional general del proyecto esta en
 [docs/documentacion_proyecto.md](docs/documentacion_proyecto.md).
 
+El detalle exhaustivo de los cambios incorporados está en
+[docs/registro_cambios.md](docs/registro_cambios.md).
+
 ## Troubleshooting rápido
 - Si el servidor no arranca, verifique que `URI_MONGODB` apunte a una base accesible.
 - Para problemas de CORS/puertos, compruebe el `PORT` en `.env.development` y los orígenes permitidos en `server/src/main.ts`.

@@ -214,7 +214,7 @@ const GenerarReporte = () => {
     } catch (error) {
       console.error("Error al generar el reporte o crear la proyección:", error);
     } finally {
-      setLoading(false);
+      setLoadingBtn(false);
     }
   };
 

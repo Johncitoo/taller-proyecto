@@ -86,11 +86,15 @@ export class MenuDiarioController {
   async addPlato(
     @Param('menuId') menuId: string,
     @Param('platoId') platoId: string,
-    @Param('fila') fila: string,
+    @Body('fila') fila: string,
   ) {
     const plato = await this.platoService.findOne(platoId);
     if (!plato)
-      throw new HttpException('Passenger Not Found', HttpStatus.NOT_FOUND);
+      throw new HttpException('Plato no encontrado', HttpStatus.NOT_FOUND);
+
+    if (!fila || typeof fila !== 'string') {
+      throw new BadRequestException('El atributo "fila" es obligatorio.');
+    }
 
     return this.menuService.addPlato(menuId, { platoId, fila });
   }

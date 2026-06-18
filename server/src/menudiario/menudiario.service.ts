@@ -391,7 +391,7 @@ export class MenuDiarioService {
   async getPlatosDisponiblesPorFecha(fecha: Date, id_sucursal: String): Promise<IPlato[]> {
     // Crear las fechas de referencia para las últimas 12 y 4 semanas
     const fechaInicio12Semanas = new Date(fecha);
-    fechaInicio12Semanas.setUTCDate(fechaInicio12Semanas.getUTCDate() - 46);
+    fechaInicio12Semanas.setUTCDate(fechaInicio12Semanas.getUTCDate() - 84);
 
     const fechaInicio4Semanas = new Date(fecha);
     fechaInicio4Semanas.setUTCDate(fechaInicio4Semanas.getUTCDate() - 28);

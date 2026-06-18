@@ -3,6 +3,7 @@ import {
     Controller,
     Delete,
     Get,
+    HttpException,
     Param,
     Post,
     Put,
@@ -28,7 +29,7 @@ import {
     constructor(private readonly proyeccionService: ProyeccionService) {}
   
     @Post()
-    @Roles('admin')
+    @Roles('admin', 'nutricionista')
     create(@Body() proyeccionDTO: ProyeccionDTO) {
       return this.proyeccionService.create(proyeccionDTO);
     }
@@ -119,6 +120,11 @@ import {
       res.end();
     } catch (error) {
       console.error('Error al generar el reporte:', error);
+
+      if (error instanceof HttpException) {
+        return res.status(error.getStatus()).send(error.getResponse());
+      }
+
       res.status(500).send('Error al generar el reporte');
     }
   }
