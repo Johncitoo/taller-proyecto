@@ -12,13 +12,16 @@ import {
   HttpStatus,
   UseGuards,
   BadRequestException,
+  NotFoundException,
   Query,
   Patch,
   Res,
 } from '@nestjs/common';
 import { PlatoService } from 'src/plato/plato.service';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { Roles } from 'src/auth/decorators/roles.decorator';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
+import { RolesGuard } from 'src/auth/guards/roles.guard';
 import { IMenudiario } from 'src/common/interfaces/menudiario.interface';
 import { IPlato } from 'src/common/interfaces/plato.interface';
 import * as ExcelJS from 'exceljs';
@@ -29,9 +32,13 @@ import * as fs from 'fs';
 import { EstructuraService } from 'src/estructura/estructura.service';
 import mongoose, { ObjectId, Types } from 'mongoose';
 
+const normalizeText = (value = '') =>
+  value.toString().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
 @ApiTags('Menu Diario')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles('admin', 'nutricionista', 'logistica')
 @Controller('menudiario')
 export class MenuDiarioController {
   constructor(
@@ -41,8 +48,15 @@ export class MenuDiarioController {
   ) {}
 
   @Post()
+  @Roles('admin', 'nutricionista')
   create(@Body() menuDTO: MenuDTO) {
     return this.menuService.create(menuDTO);
+  }
+
+  @Post('batch')
+  @Roles('admin', 'nutricionista')
+  createBatch(@Body() menusDTO: MenuDTO[]) {
+    return this.menuService.createBatch(menusDTO);
   }
 
   @Get()
@@ -56,16 +70,19 @@ export class MenuDiarioController {
   }
 
   @Put(':id')
+  @Roles('admin', 'nutricionista')
   update(@Param('id') id: string, @Body() menuDTO: MenuDTO) {
     return this.menuService.update(id, menuDTO);
   }
 
   @Delete(':id')
+  @Roles('admin')
   delete(@Param('id') id: string) {
     return this.menuService.delete(id);
   }
 
   @Post(':menuId/plato/:platoId')
+  @Roles('admin', 'nutricionista')
   async addPlato(
     @Param('menuId') menuId: string,
     @Param('platoId') platoId: string,
@@ -101,13 +118,34 @@ export class MenuDiarioController {
 
   // Ruta para obtener los menús no aprobados
   @Get('verificar/no-aprobados')
+  @Roles('admin')
   async getMenusNoAprobados(): Promise<IMenudiario[]> {
     return this.menuService.getMenusNoAprobados();
   }
 
   @Patch('Verificar/aprobado/:id')
-  async aprobarMenu(@Param('id') id: string, @Body() body: { aprobado: boolean }) {
-    return this.menuService.aprobarMenu(id, body.aprobado);
+  @Roles('admin')
+  async aprobarMenu(@Param('id') id: string, @Body() body: { aprobado: boolean; mensaje?: string }) {
+    return this.menuService.aprobarMenu(id, body.aprobado, body.mensaje);
+  }
+
+  @Patch('Verificar/estado-semana')
+  @Roles('admin')
+  async actualizarEstadoSemana(
+    @Body()
+    body: {
+      menuIds: string[];
+      estado: 'aprobado' | 'rechazado';
+      mensaje?: string;
+    },
+  ) {
+    return this.menuService.actualizarEstadoSemana(body);
+  }
+
+  @Patch('Verificar/reenviar-revision')
+  @Roles('admin', 'nutricionista')
+  async reenviarRevisionSemana(@Body() body: { menuIds: string[] }) {
+    return this.menuService.reenviarRevisionSemana(body);
   }
 
   @Get('Verificar/platos-disponibles')
@@ -138,13 +176,15 @@ export class MenuDiarioController {
         );
       }
 
-      // Consultamos la estructura para la semana y día indicados
-      const estructuras = await this.estructuraService.getEstructuraBySemanaAndDia(semana, dia);
+      let estructuras = [];
+      try {
+        estructuras = await this.estructuraService.getEstructuraBySemanaAndDia(semana, dia);
+      } catch (error) {
+        if (error instanceof NotFoundException) {
+          return platos;
+        }
 
-      if (!estructuras || estructuras.length === 0) {
-        throw new BadRequestException(
-          'No se encontró estructura para la semana y día proporcionados.',
-        );
+        throw error;
       }
 
       // Construir un array único de objetos con familia, corteqlo y categoría de la estructura
@@ -166,24 +206,32 @@ export class MenuDiarioController {
         const platosFiltrados = platos
         .filter(plato => {
           // Verificar si la categoría del plato es "PLATO DE FONDO" o "GUARNICIÓN"
-          if (plato.categoria !== "PLATO DE FONDO" && plato.categoria !== "GUARNICIÓN") {
+          const categoria = normalizeText(plato.categoria);
+          if (categoria !== "PLATO DE FONDO" && categoria !== "GUARNICION") {
             return plato;
           }
       
           // Luego, verificar si el plato cumple con alguna de las estructuras permitidas
-          return allowedStructures.some(
-            estructura =>
-              (estructura.familia && estructura.familia === plato.familia) ||
-              (estructura.corteqlo && estructura.corteqlo === plato.corteqlo),
+          const categoryRules = allowedStructures.filter(
+            estructura => normalizeText(estructura.categoria) === categoria,
           );
+
+          if (categoryRules.length === 0) {
+            return true;
+          }
+
+          return categoryRules.some(estructura => {
+            const cumpleFamilia =
+              !estructura.familia ||
+              normalizeText(estructura.familia) === normalizeText(plato.familia);
+            const cumpleCorte =
+              !estructura.corteqlo ||
+              normalizeText(estructura.corteqlo) === normalizeText(plato.tipo_corte);
+
+            return cumpleFamilia && cumpleCorte;
+          });
         })
-        .map(plato => {
-          // Buscar en allowedStructures la estructura que corresponda al plato
-          const estructura = allowedStructures.find(
-            s => s.familia === plato.familia && s.corteqlo === plato.corteqlo,
-          );
-          return plato;
-        });
+        .map(plato => plato);
   
       return platosFiltrados;
     }
@@ -304,6 +352,7 @@ export class MenuDiarioController {
   }
 
   @Post('/validate-menus')
+  @Roles('admin', 'nutricionista')
   async validateMenus(@Body() menusDTO: MenuDTO[]): Promise<{ valid: boolean; errors: { index: number; error: string }[] }> {
     const errors = await this.menuService.validateBatch(menusDTO);
 
@@ -314,6 +363,7 @@ export class MenuDiarioController {
   }
 
   @Patch(':id/mensaje')
+  @Roles('admin')
   async updateMensaje(
     @Param('id') id: string,
     @Body('mensaje') mensaje: string,

@@ -49,9 +49,9 @@ const filas = [
 
 const tipoPlatoPorFila = {
   "FONDO 1": "PLATO DE FONDO",
-  "GUARNICIÓN 1": "GUARNICIÓN",
+  "GUARNICIÓN 1": "GUARNICION",
   "FONDO 2": "PLATO DE FONDO",
-  "GUARNICIÓN 2": "GUARNICIÓN",
+  "GUARNICIÓN 2": "GUARNICION",
   "HIPOCALÓRICO": "HIPOCALORICO",
   "VEGETARIANO": "VEGANA/VEGETARIANA",
   "VEGANO": "VEGANA/VEGETARIANA",
@@ -61,6 +61,9 @@ const tipoPlatoPorFila = {
   "SOPA": "SOPA",
   "POSTRE": "POSTRES",
 };
+
+const normalizeText = (value = "") =>
+  value.toString().toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
 dayjs.extend(isLeapYear);
 dayjs.extend(isoWeek);
@@ -196,10 +199,6 @@ const EditarMinuta = () => {
 }, [availableWeeksAndYears, sucursales]);
 
   useEffect(() => {
-    setMenus(allMenus.filter((menu) => menu.semana === selectedWeek));
-  }, [selectedWeek, allMenus]);
-
-  useEffect(() => {
     const fetchedWeeks = [
       ...new Set(allMenus.map((menu) => menu.semana)),
     ].sort((a, b) => a - b);
@@ -208,13 +207,38 @@ const EditarMinuta = () => {
 
   useEffect(() => {
     if (selectedWeek && selectedYear && selectedSucursal) {
-      setMenus(allMenus.filter((menu) => 
+      const existingMenus = allMenus.filter((menu) =>
         menu.semana === selectedWeek &&
         dayjs(menu.fecha).year() === selectedYear &&
         menu.id_sucursal.toString() === selectedSucursal._id.toString()
-      ));
+      );
+
+      const completeWeek = weekDays.map((day) => {
+        const existingMenu = existingMenus.find((menu) =>
+          dayjs(menu.fecha).isSame(day, "day")
+        );
+
+        if (existingMenu) {
+          return existingMenu;
+        }
+
+        return {
+          nombre: `Minuta ${day.format("dddd").toUpperCase()} Semana ${selectedWeek} - ${selectedSucursal.nombresucursal} - ${selectedYear}`,
+          fecha: day.toISOString(),
+          semana: selectedWeek,
+          year: selectedYear,
+          id_sucursal: selectedSucursal._id,
+          listaplatos: [],
+          aprobado: false,
+          estado: "pendiente",
+          mensaje: "sin mensaje",
+          isNew: true,
+        };
+      });
+
+      setMenus(completeWeek);
     }
-  }, [selectedWeek, selectedYear, selectedSucursal, allMenus]);
+  }, [selectedWeek, selectedYear, selectedSucursal, allMenus, weekDays]);
 
   useEffect(() => {
     const fetchPlatosDisponibles = async () => {
@@ -298,7 +322,7 @@ const EditarMinuta = () => {
   
     for (const menu of menus) {
       const listaplatosToUpdate = menu.listaplatos.map(plato => ({
-        platoId: plato.platoId._id, 
+        platoId: plato.platoId?._id || plato.platoId,
         fila: plato.fila
       }));
   
@@ -309,7 +333,8 @@ const EditarMinuta = () => {
         fecha: menu.fecha,
         semana: menu.semana,
         id_sucursal: menu.id_sucursal,
-        estado: menu.estado,
+        aprobado: false,
+        estado: "pendiente",
         mensaje: "sin mensaje",
       };
 
@@ -354,14 +379,32 @@ const EditarMinuta = () => {
   
     if (!hayErrores) {
       try {
+        const menuIds = [];
+
         for (const menu of minutasAEnviar) {
-          await axios.put(
-            `${BACKEND_URL}menudiario/${menu._id}`,
-            menu,
-            { headers: { Authorization: `Bearer ${token}` } }
-          );
+          if (menu._id) {
+            const response = await axios.put(
+              `${BACKEND_URL}menudiario/${menu._id}`,
+              menu,
+              { headers: { Authorization: `Bearer ${token}` } }
+            );
+            menuIds.push(response.data._id);
+          } else {
+            const { isNew, ...newMenu } = menu;
+            const response = await axios.post(
+              `${BACKEND_URL}menudiario`,
+              newMenu,
+              { headers: { Authorization: `Bearer ${token}` } }
+            );
+            menuIds.push(response.data._id);
+          }
         }
-        alert("Minuta actualizada correctamente");
+        await axios.patch(
+          `${BACKEND_URL}menudiario/Verificar/reenviar-revision`,
+          { menuIds },
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        alert("Minuta actualizada y reenviada a revisión");
         navigate("../home");
       } catch (error) {
         console.error("Error al actualizar la minuta:", error);
@@ -410,7 +453,7 @@ const EditarMinuta = () => {
           platosDisponibles[diaNormalizado].length > 0
         ) {
           let opcionesFiltradas = platosDisponibles[diaNormalizado].filter(
-            (plato) => plato.categoria === tipoPlatoFiltrado
+            (plato) => normalizeText(plato.categoria) === normalizeText(tipoPlatoFiltrado)
           );
 
           // **Lógica de Filtrado para EditarMinuta**
@@ -426,7 +469,7 @@ const EditarMinuta = () => {
               // **Restricciones por tipo de plato**
               if (
                 tipoPlatoFiltrado === "PLATO DE FONDO" ||
-                tipoPlatoFiltrado === "GUARNICIÓN"
+                tipoPlatoFiltrado === "GUARNICION"
               ) {
                 // Para estos tipos de plato, no se debe repetir en la semana
                 if (esMismaSemana) {
@@ -490,7 +533,7 @@ const EditarMinuta = () => {
           if (fila === "SOPA") {
             opcionesFiltradas = opcionesFiltradas.concat(
               platosDisponibles[diaNormalizado].filter(
-                (plato) => plato.categoria === "CREMAS"
+                (plato) => normalizeText(plato.categoria) === "CREMAS"
               )
             );
           }
@@ -523,6 +566,12 @@ const EditarMinuta = () => {
             </div>
         );
     }
+
+  const feedbackMensaje = menus[0]?.mensaje;
+  const mostrarMotivoRechazo =
+    menus.some((menu) => menu.estado === "rechazado") &&
+    feedbackMensaje &&
+    feedbackMensaje !== "sin mensaje";
 
   if (!availableWeeksAndYears.length) {
     return (
@@ -626,6 +675,24 @@ const EditarMinuta = () => {
                     Actualizar Minuta
                   </Button>
                 </Box>
+                {mostrarMotivoRechazo && (
+                  <Box
+                    sx={{
+                      width: "80rem",
+                      mb: 2,
+                      p: 2,
+                      border: "1px solid #ff9800",
+                      borderRadius: "8px",
+                      backgroundColor: "#fff8e1",
+                      color: "#5d4037",
+                    }}
+                  >
+                    <strong>Motivo del rechazo:</strong> {feedbackMensaje}
+                    <div style={{ marginTop: "0.5rem" }}>
+                      Al actualizar esta minuta se reenviará al administrador como pendiente de revisión y se limpiará este mensaje.
+                    </div>
+                  </Box>
+                )}
               </LocalizationProvider>
   
               <TableContainer component={Paper} sx={{ width: '100%', overflowX: 'auto', boxShadow: '0 4px 8px rgba(0, 0, 0, 0.1)' }}>
@@ -683,14 +750,30 @@ const EditarMinuta = () => {
                           {fila}
                         </TableCell>
                         {weekDays.map((day) => {
+                          const diaNormalizado = normalizeText(day.format("dddd"));
                           const menuDia = menus.find((menu) =>
                             dayjs(menu.fecha).isSame(day, "day")
                           );
                           const platoExistente = menuDia?.listaplatos.find(
                             (plato) => plato.fila.toUpperCase() === fila.toUpperCase()
                           );
-                          const platoExistenteId = platoExistente?.platoId?._id;
-                          const platoExistenteNombre = platoExistente?.platoId?.nombre;
+                          const platoExistenteId =
+                            platoExistente?.platoId?._id || platoExistente?.platoId;
+                          const platoExistenteCompleto =
+                            platos.find((plato) => plato._id === platoExistenteId) ||
+                            (platoExistenteId
+                              ? {
+                                  _id: platoExistenteId,
+                                  nombre: platoExistente?.platoId?.nombre || "Plato seleccionado",
+                                }
+                              : null);
+                          const opcionesDia =
+                            opcionesFiltradasPorFila[fila]?.[diaNormalizado] || [];
+                          const opcionesConSeleccion =
+                            platoExistenteCompleto &&
+                            !opcionesDia.some((plato) => plato._id === platoExistenteId)
+                              ? [platoExistenteCompleto, ...opcionesDia]
+                              : opcionesDia;
                           return (
                             <TableCell
                               key={`${day.format("YYYY-MM-DD")}-${fila}`}
@@ -705,28 +788,9 @@ const EditarMinuta = () => {
                               <Autocomplete
                                 disablePortal
                                 id={`${day.format("YYYY-MM-DD")}-${fila}`}
-                                options={
-                                  opcionesFiltradasPorFila[fila]?.[
-                                    dayjs(day)
-                                      .format("dddd")
-                                      .toUpperCase()
-                                      .normalize("NFD")
-                                      .replace(/[\u0300-\u036f]/g, "")
-                                  ] || []
-                                }
+                                options={opcionesConSeleccion}
                                 getOptionLabel={(option) => option.nombre || ""}
-                                value={
-                                  opcionesFiltradasPorFila[fila]?.[
-                                    dayjs(day)
-                                      .format("dddd")
-                                      .toUpperCase()
-                                      .normalize("NFD")
-                                      .replace(/[\u0300-\u036f]/g, "")
-                                  ]?.find((p) => p._id === platoExistenteId) ||
-                                  (platoExistenteId
-                                    ? { _id: platoExistenteId, nombre: platoExistenteNombre }
-                                    : null)
-                                }
+                                value={platoExistenteCompleto}
                                 onChange={(event, newValue) => {
                                   // Llamamos a handlePlatoChange con newValue (que puede ser null)
                                   handlePlatoChange(day, fila, newValue);
@@ -739,8 +803,8 @@ const EditarMinuta = () => {
                                   <TextField
                                     {...params}
                                     label={
-                                      platoExistente
-                                        ? platoExistenteNombre
+                                      platoExistenteCompleto
+                                        ? platoExistenteCompleto.nombre
                                         : `Seleccione ${tipoPlatoPorFila[fila]}`
                                     }
                                     size="small"

@@ -13,6 +13,10 @@ import { IIngredientexplato } from 'src/common/interfaces/ingredientexplato.inte
 import { IPlato } from 'src/common/interfaces/plato.interface';
 import { IIngrediente } from 'src/common/interfaces/ingrediente.interface';
 import { PlatoFilaDTO } from './dto/platofila.dto';
+import { NotificacionService } from 'src/notificacion/notificacion.service';
+
+const normalizeText = (value = '') =>
+  value.toString().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
 @Injectable()
 export class MenuDiarioService {
@@ -22,6 +26,7 @@ export class MenuDiarioService {
      @InjectModel( INGREDIENTEXPLATO.name) private readonly ingredientexplatoModel: Model<IIngredientexplato>,
      @InjectModel(PLATO.name) // Inyectamos el modelo de Plato para hacer consultas sobre ellos
      private readonly platoModel: Model<IPlato>,  
+     private readonly notificacionService: NotificacionService,
   ) {}
 
   async create(menuDTO: MenuDTO): Promise<IMenudiario> {
@@ -49,12 +54,12 @@ export class MenuDiarioService {
   
     // Clasificar los platos según su categoría
     const platosFondoIds = platos
-      .filter((plato) => plato.categoria === 'PLATO DE FONDO')
+      .filter((plato) => normalizeText(plato.categoria) === 'PLATO DE FONDO')
       .map((plato) => plato._id.toString());
   
     const platosRestrictivosIds = platos
       .filter((plato) =>
-        ['VEGANA/VEGETARIANA', 'GUARNICIÓN'].includes(plato.categoria)
+        ['VEGANA/VEGETARIANA', 'GUARNICION'].includes(normalizeText(plato.categoria))
       )
       .map((plato) => plato._id.toString());
   
@@ -63,7 +68,7 @@ export class MenuDiarioService {
     last12Weeks.setDate(last12Weeks.getDate() - 84); // 12 semanas atrás
   
     const existingPlatoFondo = await this.model.findOne({
-      fecha: { $gte: last12Weeks },
+      fecha: { $gte: last12Weeks, $lt: new Date(fecha) },
       id_sucursal,
       listaplatos: {
         $elemMatch: {
@@ -83,7 +88,7 @@ export class MenuDiarioService {
     last4Weeks.setDate(last4Weeks.getDate() - 28); // 4 semanas atrás
   
     const existingPlatoRestrictivo = await this.model.findOne({
-      fecha: { $gte: last4Weeks },
+      fecha: { $gte: last4Weeks, $lt: new Date(fecha) },
       id_sucursal,
       listaplatos: {
         $elemMatch: {
@@ -100,15 +105,62 @@ export class MenuDiarioService {
   
     // Si no hay errores, crear el nuevo menú
     const newMenu = new this.model({
+      nombre: menuDTO.nombre,
       fecha: menuDTO.fecha,
       semana: menuDTO.semana,
       year: menuDTO.year,
       id_sucursal: menuDTO.id_sucursal,
       listaplatos: menuDTO.listaplatos,
+      aprobado: false,
+      estado: 'pendiente',
       mensaje: menuDTO.mensaje,
     });
     // Guardamos el objeto nuevo en la base de datos usando save().
     return await newMenu.save();
+  }
+
+  async createBatch(menusDTO: MenuDTO[]): Promise<IMenudiario[]> {
+    if (!menusDTO || menusDTO.length === 0) {
+      throw new BadRequestException('Debe enviar al menos una minuta.');
+    }
+
+    const errors = await this.validateBatch(menusDTO);
+    if (errors.length > 0) {
+      throw new BadRequestException({
+        message: 'Existen minutas inválidas.',
+        errors,
+      });
+    }
+
+    const payload = menusDTO.map((menuDTO) => ({
+      nombre: menuDTO.nombre,
+      fecha: menuDTO.fecha,
+      semana: menuDTO.semana,
+      year: menuDTO.year,
+      id_sucursal: menuDTO.id_sucursal,
+      listaplatos: menuDTO.listaplatos,
+      aprobado: false,
+      estado: 'pendiente',
+      mensaje: menuDTO.mensaje || 'sin mensaje',
+    }));
+
+    const created = await this.model.insertMany(payload);
+    const firstMenu = created[0];
+
+    await this.notificacionService.create({
+      targetRole: 'admin',
+      titulo: 'Minuta pendiente de revisión',
+      mensaje: `Minuta de esta semana pendiente de revisión: semana ${firstMenu.semana}, año ${firstMenu.year}.`,
+      tipo: 'minuta_pendiente',
+      dedupeKey: this.buildMinutaDedupeKey('pendiente', firstMenu),
+      metadata: {
+        semana: firstMenu.semana,
+        year: firstMenu.year,
+        id_sucursal: firstMenu.id_sucursal,
+      },
+    });
+
+    return created as unknown as IMenudiario[];
   }
 
   async findAll(): Promise<IMenudiario[]> {
@@ -223,8 +275,117 @@ export class MenuDiarioService {
     return this.model.find({ aprobado: false }).populate('id_sucursal').exec();
   }
 
-  async aprobarMenu(id: string, aprobado: boolean) {
-    return this.model.findByIdAndUpdate(id, { aprobado }, { new: true }).exec();
+  async aprobarMenu(id: string, aprobado: boolean, mensaje?: string) {
+    const estado = aprobado ? 'aprobado' : 'rechazado';
+    const mensajeFinal = mensaje || (aprobado ? 'Minuta aprobada.' : 'Minuta rechazada.');
+    return this.model
+      .findByIdAndUpdate(
+        id,
+        { aprobado, estado, mensaje: mensajeFinal },
+        { new: true },
+      )
+      .exec();
+  }
+
+  async actualizarEstadoSemana(params: {
+    menuIds: string[];
+    estado: 'aprobado' | 'rechazado';
+    mensaje?: string;
+  }) {
+    const { menuIds, estado } = params;
+    const mensaje =
+      params.mensaje ||
+      (estado === 'aprobado'
+        ? 'Minuta aprobada. Revisar compra de ingredientes.'
+        : 'Minuta rechazada. Revisar observaciones.');
+
+    if (!menuIds || menuIds.length === 0) {
+      throw new BadRequestException('Debe seleccionar al menos una minuta.');
+    }
+
+    const menus = await this.model.find({ _id: { $in: menuIds } }).exec();
+    if (menus.length !== menuIds.length) {
+      throw new BadRequestException('Una o más minutas no existen.');
+    }
+
+    const aprobado = estado === 'aprobado';
+    await this.model
+      .updateMany(
+        { _id: { $in: menuIds } },
+        {
+          $set: {
+            aprobado,
+            estado,
+            mensaje,
+          },
+        },
+      )
+      .exec();
+
+    const firstMenu = menus[0];
+    const targetRole = aprobado ? 'logistica' : 'nutricionista';
+
+    await this.notificacionService.create({
+      targetRole,
+      titulo: aprobado ? 'Minuta aprobada' : 'Minuta rechazada',
+      mensaje: aprobado
+        ? `Minuta de la semana ${firstMenu.semana} aprobada. Revisar compra de ingredientes.`
+        : `Minuta de la semana ${firstMenu.semana} rechazada: ${mensaje}`,
+      tipo: aprobado ? 'minuta_aprobada' : 'minuta_rechazada',
+      dedupeKey: this.buildMinutaDedupeKey(estado, firstMenu),
+      metadata: {
+        menuIds,
+        semana: firstMenu.semana,
+        year: firstMenu.year,
+        id_sucursal: firstMenu.id_sucursal,
+      },
+    });
+
+    return this.model.find({ _id: { $in: menuIds } }).exec();
+  }
+
+  async reenviarRevisionSemana(params: { menuIds: string[] }) {
+    const { menuIds } = params;
+
+    if (!menuIds || menuIds.length === 0) {
+      throw new BadRequestException('Debe seleccionar al menos una minuta.');
+    }
+
+    const menus = await this.model.find({ _id: { $in: menuIds } }).exec();
+    if (menus.length !== menuIds.length) {
+      throw new BadRequestException('Una o más minutas no existen.');
+    }
+
+    await this.model
+      .updateMany(
+        { _id: { $in: menuIds } },
+        {
+          $set: {
+            aprobado: false,
+            estado: 'pendiente',
+            mensaje: 'sin mensaje',
+          },
+        },
+      )
+      .exec();
+
+    const firstMenu = menus[0];
+
+    await this.notificacionService.create({
+      targetRole: 'admin',
+      titulo: 'Minuta reenviada a revisión',
+      mensaje: `Minuta de esta semana pendiente de revisión: semana ${firstMenu.semana}, año ${firstMenu.year}.`,
+      tipo: 'minuta_reenviada',
+      dedupeKey: this.buildMinutaDedupeKey('pendiente', firstMenu),
+      metadata: {
+        menuIds,
+        semana: firstMenu.semana,
+        year: firstMenu.year,
+        id_sucursal: firstMenu.id_sucursal,
+      },
+    });
+
+    return this.model.find({ _id: { $in: menuIds } }).exec();
   }
 
   async getPlatosDisponiblesPorFecha(fecha: Date, id_sucursal: String): Promise<IPlato[]> {
@@ -239,13 +400,13 @@ export class MenuDiarioService {
     const platos = await this.platoModel.find({ descontinuado: false });
 
     // Clasificar los platos según la categoría
-    const platosFondo = platos.filter(plato => plato.categoria === 'PLATO DE FONDO');
+    const platosFondo = platos.filter(plato => normalizeText(plato.categoria) === 'PLATO DE FONDO');
     const platosRestrictivos = platos.filter(plato =>
-      ['VEGANA/VEGETARIANA', 'GUARNICIÓN', 'HIPOCALORICO'].includes(plato.categoria),
+      ['VEGANA/VEGETARIANA', 'GUARNICION', 'HIPOCALORICO'].includes(normalizeText(plato.categoria)),
     );
-    const ensaladas = platos.filter(plato => plato.categoria === 'ENSALADA');
-    const sopas = platos.filter(plato => ['SOPA', 'CREMAS'].includes(plato.categoria));
-    const postres = platos.filter(plato => plato.categoria === 'POSTRES');
+    const ensaladas = platos.filter(plato => normalizeText(plato.categoria) === 'ENSALADA');
+    const sopas = platos.filter(plato => ['SOPA', 'CREMAS'].includes(normalizeText(plato.categoria)));
+    const postres = platos.filter(plato => normalizeText(plato.categoria) === 'POSTRES');
 
     // Obtener los IDs de los platos para las consultas
     const idsPlatosFondo = platosFondo.map(plato => plato._id.toString());
@@ -437,8 +598,12 @@ export class MenuDiarioService {
       try {
         await this.validarMenu(menusDTO[i]);
       } catch (error) {
-        const message = error instanceof BadRequestException ? error.message : 'Error inesperado';
-        errors.push({ index: i, error: error instanceof Error ? error.message : 'Error inesperado' });
+        errors.push({
+          index: i,
+          fecha: menusDTO[i]?.fecha,
+          nombre: menusDTO[i]?.nombre,
+          error: error instanceof Error ? error.message : 'Error inesperado',
+        });
       }
     }
   
@@ -474,21 +639,21 @@ export class MenuDiarioService {
 
     // Clasificar los platos según su categoría
     const platosFondoIds = platos
-      .filter(plato => plato.categoria === 'PLATO DE FONDO')
+      .filter(plato => normalizeText(plato.categoria) === 'PLATO DE FONDO')
       .map(plato => plato._id.toString());
 
     const platosRestrictivosIds = platos
-      .filter(plato => ['VEGANA/VEGETARIANA', 'GUARNICIÓN'].includes(plato.categoria))
+      .filter(plato => ['VEGANA/VEGETARIANA', 'GUARNICION'].includes(normalizeText(plato.categoria)))
       .map(plato => plato._id.toString());
 
-    const platosEnsalada = platos.filter(plato => plato.categoria === 'ENSALADA');
+    const platosEnsalada = platos.filter(plato => normalizeText(plato.categoria) === 'ENSALADA');
 
     // Validar que las ensaladas no se repitan en las últimas 4 semanas
     if (platosEnsalada.length > 0) {
       const platosEnsaladaIds = platosEnsalada.map(plato => plato._id.toString());
 
       const existingPlatoEnsalada = await this.model.findOne({
-        fecha: { $gte: last4Weeks },
+        fecha: { $gte: last4Weeks, $lt: new Date(fecha) },
         id_sucursal, 
         listaplatos: {
           $elemMatch: {
@@ -498,15 +663,23 @@ export class MenuDiarioService {
       });
 
       if (existingPlatoEnsalada) {
+        const repeatedNames = platosEnsalada
+          .filter(plato =>
+            existingPlatoEnsalada.listaplatos.some(
+              item => item.platoId.toString() === plato._id.toString(),
+            ),
+          )
+          .map(plato => plato.nombre)
+          .join(', ');
         throw new BadRequestException(
-          'Un menú con el mismo conjunto de ensaladas ya existe en las últimas 4 semanas del mismo año.',
+          `Ensalada repetida en las últimas 4 semanas: ${repeatedNames}.`,
         );
       }
     }
 
     // Validar que los platos de fondo no se repitan en las últimas 12 semanas
     const existingPlatoFondo = await this.model.findOne({
-        fecha: { $gte: last12Weeks },
+        fecha: { $gte: last12Weeks, $lt: new Date(fecha) },
         id_sucursal, 
         listaplatos: {
             $elemMatch: {
@@ -516,14 +689,23 @@ export class MenuDiarioService {
     });
 
     if (existingPlatoFondo) {
+        const repeatedNames = platos
+          .filter(plato =>
+            platosFondoIds.includes(plato._id.toString()) &&
+            existingPlatoFondo.listaplatos.some(
+              item => item.platoId.toString() === plato._id.toString(),
+            ),
+          )
+          .map(plato => plato.nombre)
+          .join(', ');
         throw new BadRequestException(
-          `El plato ${existingPlatoFondo.nombre} ya existe en las ultimas 12 semanas`,
+          `Plato de fondo repetido en las últimas 12 semanas: ${repeatedNames}.`,
         );
     }
 
     // Validar que los platos restrictivos no se repitan en las últimas 4 semanas
     const existingPlatoRestrictivo = await this.model.findOne({
-        fecha: { $gte: last4Weeks },
+        fecha: { $gte: last4Weeks, $lt: new Date(fecha) },
         id_sucursal, 
         listaplatos: {
             $elemMatch: {
@@ -533,8 +715,17 @@ export class MenuDiarioService {
     });
 
     if (existingPlatoRestrictivo) {
+        const repeatedNames = platos
+          .filter(plato =>
+            platosRestrictivosIds.includes(plato._id.toString()) &&
+            existingPlatoRestrictivo.listaplatos.some(
+              item => item.platoId.toString() === plato._id.toString(),
+            ),
+          )
+          .map(plato => plato.nombre)
+          .join(', ');
         throw new BadRequestException(
-          `El plato ${existingPlatoRestrictivo.nombre} ya existe en las ultimas 4 semanas`,
+          `Plato vegetariano, vegano o guarnición repetido en las últimas 4 semanas: ${repeatedNames}.`,
         );
     }
   }
@@ -548,5 +739,12 @@ export class MenuDiarioService {
   
     menu.mensaje = mensaje; // Actualizamos solo el atributo mensaje
     return await menu.save(); // Guardamos los cambios en la base de datos
+  }
+
+  private buildMinutaDedupeKey(
+    estado: 'pendiente' | 'aprobado' | 'rechazado',
+    menu: any,
+  ): string {
+    return `minuta:${estado}:${menu.year}:${menu.semana}:${menu.id_sucursal}`;
   }
 }

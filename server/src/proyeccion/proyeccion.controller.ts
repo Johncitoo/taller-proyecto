@@ -15,16 +15,20 @@ import {
   import { ProyeccionService } from './proyeccion.service';
   import { ProyeccionDTO } from './dto/proyeccion.dto';
   import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+  import { Roles } from 'src/auth/decorators/roles.decorator';
   import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
+  import { RolesGuard } from 'src/auth/guards/roles.guard';
   
   @ApiTags('Proyecciones')
   @ApiBearerAuth()
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles('admin', 'nutricionista', 'logistica')
   @Controller('proyeccion')
   export class ProyeccionController {
     constructor(private readonly proyeccionService: ProyeccionService) {}
   
     @Post()
+    @Roles('admin')
     create(@Body() proyeccionDTO: ProyeccionDTO) {
       return this.proyeccionService.create(proyeccionDTO);
     }
@@ -40,11 +44,13 @@ import {
     }
   
     @Put(':id')
+    @Roles('admin')
     update(@Param('id') id: string, @Body() proyeccionDTO: ProyeccionDTO) {
       return this.proyeccionService.update(id, proyeccionDTO);
     }
   
     @Delete(':id')
+    @Roles('admin')
     delete(@Param('id') id: string) {
       return this.proyeccionService.delete(id);
     }

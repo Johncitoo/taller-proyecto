@@ -10,6 +10,14 @@ import { Model } from 'mongoose';
 export class UserService {
   constructor(@InjectModel(USER.name) private readonly model: Model<IUser>) {}
 
+  private sanitizeUser(user: any): IUser {
+    if (!user) return user;
+
+    const sanitized = typeof user.toObject === 'function' ? user.toObject() : { ...user };
+    delete sanitized.password;
+    return sanitized;
+  }
+
   async checkPassword(password: string, passwordDB: string): Promise<boolean> {
     return await bcrypt.compare(password, passwordDB);
   }
@@ -26,21 +34,29 @@ export class UserService {
   async create(userDTO: UserDTO): Promise<IUser> {
     const hash = await this.hashPassword(userDTO.password);
     const newUser = new this.model({ ...userDTO, password: hash });
-    return await newUser.save();
+    return this.sanitizeUser(await newUser.save());
   }
 
   async findAll(): Promise<IUser[]> {
-    return await this.model.find();
+    return await this.model.find().select('-password').exec();
   }
 
   async findOne(id: string): Promise<IUser> {
-    return await this.model.findById(id);
+    return await this.model.findById(id).select('-password').exec();
   }
 
   async update(id: string, userDTO: UserDTO): Promise<IUser> {
-    const hash = await this.hashPassword(userDTO.password);
-    const user = { ...userDTO, password: hash };
-    return await this.model.findByIdAndUpdate(id, user, { new: true });
+    const user: any = { ...userDTO };
+
+    if (userDTO.password) {
+      user.password = await this.hashPassword(userDTO.password);
+    } else {
+      delete user.password;
+    }
+
+    return this.sanitizeUser(
+      await this.model.findByIdAndUpdate(id, user, { new: true }),
+    );
   }
 
   async delete(id: string) {

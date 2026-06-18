@@ -59,6 +59,9 @@ const Home = () => {
           <button className="home-button" onClick={() => navigate("/menuhistorico")}>
             Ver Historial de Minutas
           </button>
+          <button className="home-button" onClick={() => navigate("/logistica-compras")}>
+            Minutas Aprobadas para Compra
+          </button>
           <button className="home-button" onClick={() => navigate("/estructura")}>
             Ver Estructra Alimentaria
           </button>
@@ -84,6 +87,9 @@ const Home = () => {
         <>
           <button className="home-button" onClick={() => navigate("/menuhistorico")}>
             Ver Historial de Minutas
+          </button>
+          <button className="home-button" onClick={() => navigate("/logistica-compras")}>
+            Minutas Aprobadas para Compra
           </button>
         
           <button className="home-button" onClick={() => navigate("/proyecciones")}>

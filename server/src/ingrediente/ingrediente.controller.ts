@@ -12,16 +12,20 @@ import {
   Query,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Roles } from 'src/auth/decorators/roles.decorator';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
+import { RolesGuard } from 'src/auth/guards/roles.guard';
 
 @ApiTags('ingredientes')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles('admin', 'nutricionista', 'logistica')
 @Controller('ingrediente')
 export class IngredienteController {
   constructor(private readonly ingredienteService: IngredienteService) {}
 
   @Post()
+  @Roles('admin', 'nutricionista')
   @ApiOperation({ summary: 'Crear Ingrediente' })
   create(@Body() ingredienteDTO: IngredienteDTO) {
     return this.ingredienteService.create(ingredienteDTO);
@@ -40,12 +44,14 @@ export class IngredienteController {
   }
 
   @Put(':id')
+  @Roles('admin', 'nutricionista')
   @ApiOperation({ summary: 'Actualizar un ingrediente' })
   update(@Param('id') id: string, @Body() ingredienteDTO: IngredienteDTO) {
     return this.ingredienteService.update(id, ingredienteDTO);
   }
 
   @Delete(':id')
+  @Roles('admin')
   @ApiOperation({ summary: 'Eliminar un ingrediente' })
   delete(@Param('id') id: string) {
     return this.ingredienteService.delete(id);

@@ -11,16 +11,20 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Roles } from 'src/auth/decorators/roles.decorator';
 import { JwtAuthGuard } from 'src/auth/guards/jwt-auth.guard';
+import { RolesGuard } from 'src/auth/guards/roles.guard';
 
 @ApiTags('estructuras')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles('admin', 'nutricionista')
 @Controller('estructura')
 export class EstructuraController {
   constructor(private readonly estructuraService: EstructuraService) {}
 
   @Post()
+  @Roles('admin')
   @ApiOperation({ summary: 'Crear Estructura' })
   create(@Body() estructuraDTO: EstructuraDTO) {
     return this.estructuraService.create(estructuraDTO);
@@ -39,12 +43,14 @@ export class EstructuraController {
   }
 
   @Put(':id')
+  @Roles('admin')
   @ApiOperation({ summary: 'Actualizar estructura' })
   update(@Param('id') id: string, @Body() estructuraDTO: EstructuraDTO) {
     return this.estructuraService.update(id, estructuraDTO);
   }
 
   @Put('semana/:semana')
+  @Roles('admin')
   @ApiOperation({ summary: 'Actualizar estructuras por semana' })
   async updateBySemana(
     @Param('semana') semana: string,
@@ -54,6 +60,7 @@ export class EstructuraController {
   }
   
   @Delete(':id')
+  @Roles('admin')
   @ApiOperation({ summary: 'Eliminar estructura' })
   delete(@Param('id') id: string) {
     return this.estructuraService.delete(id);

@@ -5,23 +5,21 @@ import { Box, Alert, Button, Modal, TextField } from '@mui/material';
 import Header from '../components/Header';
 import TablaMinutaAprobacion from '../components/TablaMinuta';
 import moment from 'moment';
-import { useNavigate } from 'react-router-dom';
 
 const MenuSemanalAprobacion = () => {
   const [menusPendientes, setMenusPendientes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadingBtn, setLoadingBtn] = useState(false);
-  const [selectedMenu, setSelectedMenu] = useState(null);
   const [selectedSemanaSucursal, setSelectedSemanaSucursal] = useState(null);
   const [sucursalesDict, setSucursalesDict] = useState({});
 
   const [error, setError] = useState(null);
   const [openModal, setOpenModal] = useState(false);
+  const [modalAction, setModalAction] = useState('rechazado');
   const [mensaje, setMensaje] = useState('');
   const tableRef = useRef(null);
   const [actualizado, setActualizado] = useState(false);
   const token = localStorage.getItem('token')?.trim();
-  const navigate = useNavigate();
   const BACKEND_URL = process.env.REACT_APP_BACK_URL;
 
   useEffect(() => {
@@ -74,9 +72,6 @@ const MenuSemanalAprobacion = () => {
     menusPorSemanaYSucursal[key].push(menu);
   });
 
-  // Verificación temporal
-  console.log('Menus agrupados:', menusPorSemanaYSucursal);
-
   return Object.entries(menusPorSemanaYSucursal).map(([key, menus]) => {
     const [año, semana, sucursal] = key.split('-');
     return {
@@ -86,38 +81,54 @@ const MenuSemanalAprobacion = () => {
   });
 };
 
-  const handleAprobar = async () => {
+  const enviarEstadoSemana = async (estado) => {
     if (selectedSemanaSucursal) {
       try {
         setLoadingBtn(true);
-        await Promise.all(
-          selectedSemanaSucursal.menus.map(async (menu) => {
-            await axios.patch(
-              `${BACKEND_URL}menudiario/Verificar/aprobado/${menu._id}`,
-              { aprobado: true },
-              { headers: { Authorization: `Bearer ${token}` } }
-            );
-          })
+        const mensajeFinal = mensaje.trim() || (
+          estado === 'aprobado'
+            ? 'Minuta aprobada. Revisar compra de ingredientes.'
+            : ''
         );
-        setMenusPendientes((prevState) =>
-          prevState.map((menu) =>
-            selectedSemanaSucursal.menus.some((m) => m._id === menu._id)
-              ? { ...menu, aprobado: true }
-              : menu
-          )
+
+        if (estado === 'rechazado' && !mensajeFinal) {
+          alert('Debe ingresar el motivo del rechazo.');
+          return;
+        }
+
+        await axios.patch(
+          `${BACKEND_URL}menudiario/Verificar/estado-semana`,
+          {
+            menuIds: selectedSemanaSucursal.menus.map((menu) => menu._id),
+            estado,
+            mensaje: mensajeFinal,
+          },
+          { headers: { Authorization: `Bearer ${token}` } }
         );
-        alert(`Minuta de la semana ${selectedSemanaSucursal._id.semana} - ${selectedSemanaSucursal._id.sucursal} aprobada exitosamente`);
-        setSelectedMenu(null);
+
+        const textoAccion = estado === 'aprobado' ? 'aprobada' : 'rechazada';
+        alert(`Minuta de la semana ${selectedSemanaSucursal._id.semana} - ${selectedSemanaSucursal._id.sucursal} ${textoAccion} exitosamente`);
+        setMenusPendientes((prevState) => prevState.filter(
+          (menu) => !selectedSemanaSucursal.menus.some((m) => m._id === menu._id)
+        ));
         setSelectedSemanaSucursal(null);
+        setMensaje('');
+        setOpenModal(false);
         setError(null);
-        navigate('/home');
+        setActualizado((prev) => !prev);
       } catch (error) {
-        console.error('Error al aprobar el menú:', error);
-        setError('Hubo un error al aprobar el menú.');
+        console.error('Error al actualizar el menú:', error);
+        setError('Hubo un error al actualizar el menú.');
       } finally {
         setLoadingBtn(false);
       }
     }
+  };
+
+  const handleAprobar = () => {
+    setModalAction('aprobado');
+    setMensaje('Minuta aprobada. Revisar compra de ingredientes.');
+    setOpenModal(true);
   };
 
   const handleSemanaSucursalClick = (semanaSucursal) => {
@@ -135,30 +146,13 @@ const MenuSemanalAprobacion = () => {
   };
 
   const handleMensaje = () => {
+    setModalAction('rechazado');
+    setMensaje('');
     setOpenModal(true);
   };
 
   const handleEnviarMensaje = async () => {
-    if (selectedSemanaSucursal) {
-      try {
-        setLoadingBtn(true);
-        await axios.patch(
-          `${BACKEND_URL}menudiario/${selectedSemanaSucursal.menus[0]._id}/mensaje`,
-          { mensaje },
-          { headers: { Authorization: `Bearer ${token}` } }
-        );
-        alert('Mensaje enviado exitosamente');
-        setOpenModal(false);
-        setSelectedSemanaSucursal(null);
-        setMensaje('');
-        setActualizado(true);
-      } catch (error) {
-        console.error('Error al enviar el mensaje:', error);
-        setError('Hubo un error al enviar el mensaje.');
-      } finally {
-        setLoadingBtn(false);
-      }
-    }
+    return enviarEstadoSemana(modalAction);
   };
 
   if (loading) {
@@ -270,10 +264,14 @@ const MenuSemanalAprobacion = () => {
             borderRadius: 2,
           }}
         >
-          <h2 style={{ color: 'black' }}>Enviar Feedback de Rechazo de Minuta</h2>
+          <h2 style={{ color: 'black' }}>
+            {modalAction === 'aprobado'
+              ? 'Mensaje de Aprobación de Minuta'
+              : 'Enviar Feedback de Rechazo de Minuta'}
+          </h2>
           <TextField
             fullWidth
-            label="Mensaje de Rechazo"
+            label={modalAction === 'aprobado' ? 'Mensaje de Aprobación' : 'Motivo del Rechazo'}
             value={mensaje}
             onChange={(e) => setMensaje(e.target.value)}
             multiline

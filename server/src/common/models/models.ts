@@ -7,4 +7,5 @@ export const INGREDIENTEXPLATO = { name: 'ingredientesxplato'};
 export const RECETA = { name: 'recetas'};
 export const PROYECCION = {name: 'proyeccion'};
 export const ESTRUCTURA = {name: 'estructura'};
+export const NOTIFICACION = { name: 'notificaciones' };
 

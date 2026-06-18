@@ -69,9 +69,9 @@ const filas = [
 
 const tipoPlatoPorFila = {
   "FONDO 1": "PLATO DE FONDO",
-  "GUARNICIÓN 1": "GUARNICIÓN",
+  "GUARNICIÓN 1": "GUARNICION",
   "FONDO 2": "PLATO DE FONDO",
-  "GUARNICIÓN 2": "GUARNICIÓN",
+  "GUARNICIÓN 2": "GUARNICION",
   "HIPOCALÓRICO": "HIPOCALORICO",
   "VEGETARIANO": "VEGANA/VEGETARIANA",
   "VEGANO": "VEGANA/VEGETARIANA",
@@ -81,6 +81,9 @@ const tipoPlatoPorFila = {
   "SOPA": "SOPA",
   "POSTRE": "POSTRES",
 };
+
+const normalizeText = (value = "") =>
+  value.toString().toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
 const generateWeekDays = (year, week) => {
   const firstDayOfYear = dayjs().locale('es').year(year).startOf('year').isoWeekday(1);
@@ -223,6 +226,29 @@ const Minutas = () => {
           newPlatosDisponibles[nombreDia] = response.data.filter(plato => plato.descontinuado === false);
         } catch (error) {
           console.error("Error al obtener platos disponibles:", error);
+          if (error.response?.status === 404 && filtrandoPorEstructura) {
+            try {
+              const fallbackResponse = await axios.get(
+                `${BACKEND_URL}menudiario/Verificar/platos-disponibles`,
+                {
+                  params: {
+                    fecha: fechaFormateada,
+                    filtrar: false,
+                    sucursal: sucursal?._id,
+                  },
+                  headers: {
+                    Authorization: `Bearer ${token}`
+                  }
+                }
+              );
+              newPlatosDisponibles[nombreDia] = fallbackResponse.data.filter(plato => plato.descontinuado === false);
+            } catch (fallbackError) {
+              console.error("Error al obtener platos sin filtro de estructura:", fallbackError);
+              newPlatosDisponibles[nombreDia] = [];
+            }
+          } else {
+            newPlatosDisponibles[nombreDia] = [];
+          }
         }
       }
       setPlatosDisponibles(newPlatosDisponibles);
@@ -348,32 +374,17 @@ const Minutas = () => {
         minutasAEnviar.push(minutaDia);
       }
   
-      // Validación de errores y envío de datos...
       try {
         const token = localStorage.getItem('token')?.trim();
-        const response = await axios.post(`${BACKEND_URL}menudiario/validate-menus`, minutasAEnviar, {
+        await axios.post(`${BACKEND_URL}menudiario/batch`, minutasAEnviar, {
           headers: {
             Authorization: `Bearer ${token}`,
             'Content-Type': 'application/json',
           },
         });
-  
-        if (response.data.valid === true) {
-          for (const minuta of minutasAEnviar) {
-            await axios.post(`${BACKEND_URL}menudiario`, minuta, {
-              headers: {
-                Authorization: `Bearer ${token}`,
-                'Content-Type': 'application/json',
-              },
-            });
-          }
-          alert(`MINUTA PARA SEMANA ${week} - ${sucursal?.nombresucursal || ''} - ${year} CREADA CON ÉXITO Y ESPERA APROBACIÓN`);
-          setLoading(false);
-          navigate('/home');
-        } else {
-          alert(response.data.errors[0].error);
-          setLoading(false);
-        }
+        alert(`MINUTA PARA SEMANA ${week} - ${sucursal?.nombresucursal || ''} - ${year} CREADA CON ÉXITO. ADMINISTRACIÓN RECIBIÓ NOTIFICACIÓN PARA REVISIÓN.`);
+        setLoading(false);
+        navigate('/home');
       } catch (error) {
         console.error("Error al enviar las minutas:", error);
   
@@ -382,7 +393,17 @@ const Minutas = () => {
           localStorage.setItem('error', 'error de sesion');
           navigate("/login");
         } else if (error.response) {
-          alert(`Error del servidor: ${error.response.status} - ${error.response.data.message || 'Detalles no disponibles'}`);
+          const responseError = error.response.data?.error;
+          const validationErrors = responseError?.errors;
+          const details = Array.isArray(validationErrors)
+            ? validationErrors
+                .map((item) => {
+                  const dia = item.nombre?.match(/^Minuta\s+(\S+)/)?.[1] || `día ${item.index + 1}`;
+                  return `${dia}: ${item.error}`;
+                })
+                .join('\n')
+            : responseError?.message || error.response.data?.message || 'Detalles no disponibles';
+          alert(`Error del servidor: ${error.response.status} - ${details || 'Detalles no disponibles'}`);
         } else if (error.request) {
           alert("No se recibió respuesta del servidor.");
           setLoading(false);
@@ -441,14 +462,14 @@ const Minutas = () => {
         }
   
         // No repetir guarniciones en el mismo día ni en la misma semana
-        if (tipoPlatoFiltrado === "GUARNICIÓN") {
+        if (tipoPlatoFiltrado === "GUARNICION") {
           const yaSeleccionado = encabezados.slice(1).some((otroEncabezado) => {
             const otroEncabezadoNormalizado = otroEncabezado.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
             if (otroEncabezadoNormalizado === encabezadoNormalizado) {
               return filas.some((otraFila) => {
                 return (
                   otraFila !== fila &&
-                  tipoPlatoPorFila[otraFila] === "GUARNICIÓN" &&
+                  tipoPlatoPorFila[otraFila] === "GUARNICION" &&
                   data[encabezadoNormalizado]?.[otraFila] === plato._id
                 );
               });
@@ -491,22 +512,26 @@ const Minutas = () => {
   
     // Función para filtrar por estructura (solo para PLATO DE FONDO y GUARNICIÓN)
     const filtrarPorEstructura = (opcionesFiltradas, fila, encabezadoNormalizado, tipoPlatoFiltrado) => {
-      if (!["PLATO DE FONDO", "GUARNICIÓN"].includes(tipoPlatoFiltrado)) {
+      if (!["PLATO DE FONDO", "GUARNICION"].includes(tipoPlatoFiltrado)) {
         return opcionesFiltradas; // No aplicar estructura a otros tipos
       }
   
       if (filtrandoPorEstructura && selectedWeekStructure) {
-        const reglasEstructura = selectedWeekStructure[encabezadoNormalizado]?.[fila];
+        const reglasEstructura =
+          selectedWeekStructure[encabezadoNormalizado]?.[tipoPlatoFiltrado] ||
+          selectedWeekStructure[encabezadoNormalizado]?.[fila];
         if (reglasEstructura && reglasEstructura.length > 0) {
           return opcionesFiltradas.filter((plato) =>
             reglasEstructura.some((regla) => {
-              const cumpleFamilia = !regla.familia || plato.familia === regla.familia;
-              const cumpleCorte = !regla.corteqlo || plato.tipo_corte === regla.corteqlo;
+              const cumpleFamilia =
+                !regla.familia ||
+                normalizeText(plato.familia) === normalizeText(regla.familia);
+              const cumpleCorte =
+                !regla.corteqlo ||
+                normalizeText(plato.tipo_corte) === normalizeText(regla.corteqlo);
               return cumpleFamilia && cumpleCorte;
             })
           );
-        } else {
-          return []; 
         }
       }
   
@@ -525,7 +550,7 @@ const Minutas = () => {
   
         // Paso 1: Filtrar por categoría
         let opcionesFiltradas = platosDisponibles[encabezadoNormalizado]?.filter(
-          (plato) => plato.categoria === tipoPlatoFiltrado
+          (plato) => normalizeText(plato.categoria) === normalizeText(tipoPlatoFiltrado)
         ) || [];
   
         // Paso 2: Aplicar restricciones adicionales
@@ -554,11 +579,23 @@ const Minutas = () => {
   };
 
   const getValueForAutocomplete = (row, col) => {
-    const dia = col.toUpperCase();
+    const dia = normalizeText(col);
     const platoId = data[dia]?.[row];
-    return (
-      opcionesFiltradasPorFila[row]?.[dia]?.find(p => p._id === platoId) || null
-    );
+    if (!platoId) return null;
+
+    return platos.find((plato) => plato._id === platoId) || null;
+  };
+
+  const getOptionsForAutocomplete = (row, col) => {
+    const dia = normalizeText(col);
+    const options = opcionesFiltradasPorFila[row]?.[dia] || [];
+    const selected = getValueForAutocomplete(row, col);
+
+    if (selected && !options.some((option) => option._id === selected._id)) {
+      return [selected, ...options];
+    }
+
+    return options;
   };
   
   return (
@@ -702,8 +739,8 @@ const Minutas = () => {
                         <Autocomplete
                           disablePortal
                           id={`${encabezado}-${fila}`}
-                          options={opcionesFiltradasPorFila[fila]?.[encabezado] || []}
-                          getOptionLabel={(option) => option.nombre}
+                          options={getOptionsForAutocomplete(fila, encabezado)}
+                          getOptionLabel={(option) => option?.nombre || ""}
                           value={getValueForAutocomplete(fila, encabezado)}
                           onChange={(event, newValue) => handleAutocompleteChange(event, newValue, fila, encabezado)}
                           isOptionEqualToValue={(option, value) => option?._id === value?._id}

@@ -15,6 +15,7 @@ import EditarMinuta from './views/EditarMinuta';
 import Usuarios from './views/Usuarios';
 import Estructura from './views/EstructuraAlimentaria';
 import Sucursales from './views/Sucursales';
+import LogisticaCompras from './views/LogisticaCompras';
 
 function AppRouter() {
   const token = localStorage.getItem('token');
@@ -37,6 +38,7 @@ function AppRouter() {
         <Route path="/usuarios" element={token ? <Usuarios /> : <Navigate to="/login" />} />
         <Route path="/estructura" element={token ? <Estructura /> : <Navigate to="/login" />} />
         <Route path="/sucursales" element={token ? <Sucursales /> : <Navigate to="/login" />} />
+        <Route path="/logistica-compras" element={token ? <LogisticaCompras /> : <Navigate to="/login" />} />
       </Routes>
     </Router>
   );

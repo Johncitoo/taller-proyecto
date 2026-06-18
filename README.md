@@ -3,11 +3,13 @@
 Proyecto Fullstack (React + NestJS) para gestión de minutas y proyecciones.
 
 ## Requisitos
-- Node.js >= 18
+- Node.js >= 22
 - pnpm (recomendado) o npm
-- MongoDB (puede ser local o Atlas). La aplicación espera la variable de entorno `URI_MONGODB`.
+- MongoDB (puede ser local o Atlas). La aplicación espera `URI_MONGODB` y
+  `MONGODB_DB_NAME`.
 
-> Nota: Existe un archivo de ejemplo de entorno en [server/.env.development](server/.env.development). Actualice sus valores (especialmente `URI_MONGODB` y `JWT_SECRET`) antes de ejecutar en su máquina.
+> Copie `.env.example` como `.env.development` y actualice sus valores,
+> especialmente `URI_MONGODB`, `MONGODB_DB_NAME` y `JWT_SECRET`.
 
 ## Instalación
 Recomendado (pnpm):
@@ -63,13 +65,52 @@ pnpm run build
 pnpm run start:prod
 ```
 
+## Docker
+
+Docker Compose levanta el frontend y el backend. MongoDB no se ejecuta en
+Docker: el backend se conecta al Atlas configurado en `.env.development`.
+
+Antes de iniciar, cree `.env.development` desde `.env.example` y complete las
+credenciales reales de MongoDB y JWT.
+
+```powershell
+docker compose up --build
+```
+
+También puede utilizar `pnpm run docker:up`.
+
+Servicios disponibles:
+
+- Frontend: `http://localhost:3000`
+- Backend: `http://localhost:3005/api/v1`
+- Swagger: `http://localhost:3005/api/docs`
+
+Para detenerlos:
+
+```powershell
+docker compose down
+```
+
+También puede utilizar `pnpm run docker:down`. Para seguir los logs:
+
+```powershell
+pnpm run docker:logs
+```
+
+El frontend utiliza Nginx para servir React y redirigir `/api` al contenedor
+del backend. Las credenciales y archivos `.env` no se copian dentro de las
+imágenes.
+
 ## Puertos y URLs importantes
 - Cliente (React dev): `http://localhost:3000` (por defecto)
 - Servidor (NestJS): `http://localhost:3005` (configurado para evitar el 3000)
 - API base: `http://localhost:3005/api/v1`
 - Swagger UI: `http://localhost:3005/api/docs` (documentación de la API, configurada en [server/src/main.ts](server/src/main.ts#L1))
 
-> Observación: el servidor intenta cargar un archivo `.env.development` (ver [server/.env.development](server/.env.development)). Asegúrese de definir `URI_MONGODB`, `JWT_SECRET`, `PORT` y otras variables necesarias.
+> El servidor busca `.env.development` desde la raíz o desde `server`.
+> Los scripts del backend usan `node --use-system-ca` para confiar en el
+> almacén de certificados del sistema. `MONGODB_TLS_ALLOW_INVALID_CERTIFICATES`
+> debe permanecer en `false`; actívelo únicamente como diagnóstico temporal.
 
 ## Tecnologías principales
 - Frontend: React (create-react-app), Material UI, axios
@@ -84,6 +125,19 @@ La API dispone de documentación Swagger en `GET /api/docs`. Use esa ruta para e
 - El frontend consume la API para mostrar, crear y editar datos desde una interfaz React.
 - Autenticación basada en JWT (ver configuración de `JWT_SECRET`).
 - El sistema permite la creación de minutas semanales. Se debe confirmar el tipo del plato por cada uno de estos para la estructura alimentaria o desactivarla en caso de no uso 
+- Cuando nutricionista crea una minuta semanal, administración recibe una
+  notificación de revisión pendiente.
+- Administración puede aprobar o rechazar la minuta con mensaje. Si aprueba,
+  logística recibe aviso para revisar compra de ingredientes. Si rechaza,
+  nutricionista recibe el motivo para corregir.
+
+## Test de usuario
+
+El flujo funcional de minutas y notificaciones está documentado en
+[docs/test_usuario_minutas.md](docs/test_usuario_minutas.md).
+
+La documentacion tecnica y funcional general del proyecto esta en
+[docs/documentacion_proyecto.md](docs/documentacion_proyecto.md).
 
 ## Troubleshooting rápido
 - Si el servidor no arranca, verifique que `URI_MONGODB` apunte a una base accesible.

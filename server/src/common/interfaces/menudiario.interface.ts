@@ -6,6 +6,9 @@ export interface IMenudiario extends Document {
   nombre: string;
   fecha: Date;
   id_sucursal: ISucursal;
+  semana: number;
+  year: number;
+  aprobado: boolean;
   estado: string;
   listaplatos: IPlato[];
   mensaje: String;

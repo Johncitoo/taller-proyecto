@@ -38,4 +38,7 @@ export class MenuDTO {
   @ApiProperty({ default: 'sin mensaje' })
   @Transform(({ value }) => value || 'sin mensaje')
   readonly mensaje: string;
+
+  @ApiProperty({ default: 'pendiente', required: false })
+  readonly estado?: string;
 }

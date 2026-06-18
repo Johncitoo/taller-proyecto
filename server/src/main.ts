@@ -4,53 +4,28 @@ import { AppModule } from './app.module';
 import { AllExceptionFilter } from './common/filters/http-exception.filter';
 import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import * as dotenv from 'dotenv';
-import * as path from 'path';
-import * as fs from 'fs';
-
-// Intentar cargar .env.development de forma robusta
-const possiblePaths = [
-  path.join(process.cwd(), '.env.development'),
-  path.join(process.cwd(), 'server', '.env.development'),
-  path.resolve(__dirname, '../.env.development'),
-  path.resolve(__dirname, '../../.env.development')
-];
-
-let envFile = '';
-for (const p of possiblePaths) {
-  if (fs.existsSync(p)) {
-    envFile = p;
-    break;
-  }
-}
-
-if (envFile) {
-  process.stdout.write('>>> CARGANDO ENV DESDE: ' + envFile + '\n');
-  dotenv.config({ path: envFile });
-} else {
-  process.stdout.write('>>> ADVERTENCIA: No se encontró .env.development en ninguna ruta conocida.\n');
-}
-
-process.stdout.write('>>> PORT DESDE ENV: ' + process.env.PORT + '\n');
 
 async function bootstrap() {
   try {
-    process.stdout.write('>>> INICIANDO NESTFACTORY.CREATE...\n');
     const app = await NestFactory.create(AppModule);
-    process.stdout.write('>>> APP CREADA EXITOSAMENTE.\n');
-    
-    // Forzar puerto 3005 para evitar conflictos con otros proyectos en el 3000
-    const portFromEnv = process.env.PORT ? parseInt(process.env.PORT) : 3005;
-    const finalPort = (portFromEnv === 3000) ? 3005 : portFromEnv;
-    
-    process.stdout.write('>>> EL SERVIDOR SE INICIARÁ EN EL PUERTO: ' + finalPort + '\n');
+    const port = Number(process.env.PORT) || 3005;
 
     app.setGlobalPrefix('api/v1');
     app.useGlobalFilters(new AllExceptionFilter());
     app.useGlobalInterceptors(new TimeOutInterceptor());
-    app.useGlobalPipes(new ValidationPipe());
+    app.useGlobalPipes(
+      new ValidationPipe({
+        transform: true,
+      }),
+    );
+    const corsOrigins = (process.env.CORS_ORIGINS ||
+      'http://localhost:3000,http://localhost:3001,http://localhost:3005')
+      .split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean);
+
     app.enableCors({
-      origin: ['http://localhost:3001', 'http://localhost:3000', 'http://localhost:3005'],
+      origin: corsOrigins,
       methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
       allowedHeaders: ['Content-Type', 'Authorization'],
       credentials: true,
@@ -68,17 +43,17 @@ async function bootstrap() {
        swaggerOptions: { filter: true },
      });
 
-    await app.listen(finalPort);
-    process.stdout.write('>>> SERVIDOR LISTO Y ESCUCHANDO.\n');
+    await app.listen(port);
+    process.stdout.write(`Servidor disponible en http://localhost:${port}\n`);
   } catch (error) {
-    process.stderr.write('>>> ERROR FATAL EN BOOTSTRAP:\n');
+    process.stderr.write('Error fatal durante el arranque:\n');
     process.stderr.write(((error as any).stack || (error as any).message || error) + '\n');
     process.exit(1);
   }
 }
 
 process.on('uncaughtException', (err) => {
-  process.stderr.write('>>> UNCAUGHT EXCEPTION: ' + err.stack + '\n');
+  process.stderr.write('Excepción no controlada: ' + err.stack + '\n');
   process.exit(1);
 });
 

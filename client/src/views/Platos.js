@@ -240,6 +240,10 @@ const Platos = () => {
         }
 
         nuevoPlato.descontinuado = true
+        nuevoPlato.categoria = nuevoPlato.categoria
+            ?.toUpperCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "");
         try {
             const response = await axios.post(`${BACKEND_URL}plato`, nuevoPlato, {
                 headers: { Authorization: `Bearer ${token}` }
@@ -456,7 +460,7 @@ const Platos = () => {
                             value={nuevoPlato.categoria}
                             onChange={(e) => setNuevoPlato({ ...nuevoPlato, categoria: e.target.value })}
                         >
-                            {(categorias.length ? categorias : categoriasFallback).map((categoria) => (
+                            {[...new Set([...categoriasFallback, ...categorias].filter(Boolean))].map((categoria) => (
                                 <MenuItem key={categoria} value={categoria}>
                                     {categoria}
                                 </MenuItem>

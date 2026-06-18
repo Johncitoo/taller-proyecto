@@ -5,8 +5,10 @@ import axios from 'axios';
 
 const Header = () => {
   const location = useLocation();
+  const BACKEND_URL = process.env.REACT_APP_BACK_URL;
 
   const [user, setUser] = useState(null);
+  const [notifications, setNotifications] = useState([]);
   const navigate = useNavigate();
   const handleError = (error) => {
     localStorage.setItem('error', 'token_vencido');
@@ -24,7 +26,7 @@ const Header = () => {
 
     const fetchUser = async () => {
       try {
-        const response = await axios.get(`http://localhost:3005/api/v1/user/${userId}`, {
+        const response = await axios.get(`${BACKEND_URL}user/${userId}`, {
           headers: { Authorization: `Bearer ${token}` }
         });
         setUser(response.data);
@@ -39,6 +41,54 @@ const Header = () => {
       handleError(new Error('Usuario no encontrado'));
     }
   }, []);
+
+  useEffect(() => {
+    const token = localStorage.getItem('token')?.trim();
+    if (!user?.role || !token) return;
+
+    const fetchNotifications = async () => {
+      try {
+        const response = await axios.get(`${BACKEND_URL}notificacion/mias`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        setNotifications(response.data);
+      } catch (err) {
+        console.error('Error al cargar notificaciones:', err);
+      }
+    };
+
+    fetchNotifications();
+  }, [user, BACKEND_URL]);
+
+  const markNotificationAsRead = async (id) => {
+    const token = localStorage.getItem('token')?.trim();
+    try {
+      await axios.patch(`${BACKEND_URL}notificacion/${id}/leida`, {}, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setNotifications((prev) =>
+        prev.map((notification) =>
+          notification._id === id ? { ...notification, leida: true } : notification
+        )
+      );
+    } catch (err) {
+      console.error('Error al marcar notificación:', err);
+    }
+  };
+
+  const archiveNotification = async (id) => {
+    const token = localStorage.getItem('token')?.trim();
+    try {
+      await axios.patch(`${BACKEND_URL}notificacion/${id}/archivar`, {}, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      setNotifications((prev) =>
+        prev.filter((notification) => notification._id !== id)
+      );
+    } catch (err) {
+      console.error('Error al archivar notificación:', err);
+    }
+  };
 
   localStorage.setItem('ROL', user?.role)
   return (
@@ -66,6 +116,45 @@ const Header = () => {
               <h2 className="profile-name">{user.name}</h2>
               <p className="profile-email">{user.email}</p>
               <p className="profile-role">{user.role}</p>
+              {notifications.length > 0 && (
+                <div style={{ maxWidth: '320px', marginBottom: '0.75rem' }}>
+                  <strong>
+                    Notificaciones ({notifications.filter((n) => !n.leida).length})
+                  </strong>
+                  {notifications.slice(0, 5).map((notification) => (
+                    <div
+                      key={notification._id}
+                      style={{
+                        marginTop: '0.5rem',
+                        padding: '0.5rem',
+                        borderRadius: '6px',
+                        backgroundColor: notification.leida ? '#eef2f7' : '#fff4cc',
+                        color: '#1C2D58',
+                        fontSize: '0.85rem',
+                      }}
+                    >
+                      <div><strong>{notification.titulo}</strong></div>
+                      <div>{notification.mensaje}</div>
+                      {!notification.leida && (
+                        <button
+                          type="button"
+                          onClick={() => markNotificationAsRead(notification._id)}
+                          style={{ marginTop: '0.35rem' }}
+                        >
+                          Marcar leída
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => archiveNotification(notification._id)}
+                        style={{ marginTop: '0.35rem', marginLeft: '0.35rem' }}
+                      >
+                        Archivar
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
               <button
                 className="logout-button"
                 onClick={() => {

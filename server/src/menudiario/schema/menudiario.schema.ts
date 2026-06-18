@@ -16,6 +16,12 @@ const MenuDiarioSchema = new mongoose.Schema(
       fila: { type: String, required: true }
     }],
     aprobado: { type: Boolean, required: false },
+    estado: {
+      type: String,
+      enum: ['pendiente', 'aprobado', 'rechazado'],
+      default: 'pendiente',
+      index: true,
+    },
     mensaje: { type: String, default: 'sin mensaje' } 
   },
   { timestamps: true },

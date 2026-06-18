@@ -10,6 +10,7 @@ import { SucursalModule } from 'src/sucursal/sucursal.module';
 import { IngredientexplatoModule } from 'src/Ingredientexplato/ingredientexplato.module';
 import { IngredientexplatoService } from 'src/Ingredientexplato/ingredientexplato.service';
 import { EstructuraModule } from 'src/estructura/estructura.module';
+import { NotificacionModule } from 'src/notificacion/notificacion.module';
 
 @Module({
   imports: [
@@ -19,7 +20,7 @@ import { EstructuraModule } from 'src/estructura/estructura.module';
         useFactory: () => MenuDiarioSchema.plugin(require('mongoose-autopopulate')),
       },
     ]),
-    PlatoModule,SucursalModule,IngredientexplatoModule,EstructuraModule
+    PlatoModule,SucursalModule,IngredientexplatoModule,EstructuraModule,NotificacionModule
   ],
   controllers: [MenuDiarioController],
   providers: [MenuDiarioService,IngredientexplatoService],

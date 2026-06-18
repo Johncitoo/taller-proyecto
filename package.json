@@ -2,11 +2,15 @@
   "name": "pg-minutas-fullstack",
   "version": "1.0.0",
   "private": true,
+  "packageManager": "pnpm@10.33.0",
   "scripts": {
     "dev": "concurrently \"pnpm run dev:client\" \"pnpm run dev:server\"",
     "dev:client": "pnpm --prefix client start",
     "dev:server": "pnpm --prefix server run start:dev",
-    "install:all": "pnpm install && pnpm --prefix client install && pnpm --prefix server install"
+    "install:all": "pnpm install && pnpm --prefix client install && pnpm --prefix server install",
+    "docker:up": "docker compose up --build",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f"
   },
   "devDependencies": {
     "concurrently": "^8.2.2"
