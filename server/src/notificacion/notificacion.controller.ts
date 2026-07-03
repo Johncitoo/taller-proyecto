@@ -13,8 +13,12 @@ export class NotificacionController {
   constructor(private readonly notificacionService: NotificacionService) {}
 
   @Get('mias')
-  findMine(@Req() req) {
-    return this.notificacionService.findForUser(req.user.role, req.user.userId);
+  findMine(@Req() req, @Query('todas') todas?: string) {
+    const includeArchived = todas === 'true';
+    return this.notificacionService.findForUser(req.user.role, req.user.userId, {
+      includeArchived,
+      limit: includeArchived ? 200 : 20,
+    });
   }
 
   @Get('rol/:role')

@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import './styles/Home.css'; // Asegúrate de importar el CSS
 import Header from "../components/Header";
+import LoginNotificationPopup from "../components/LoginNotificationPopup";
 
 const BACKEND_URL = process.env.REACT_APP_BACK_URL;
 
@@ -131,10 +132,16 @@ const Home = () => {
   return (
     <div>
       <Header />
+      <LoginNotificationPopup />
       <div className="home-container">
         <h1>Bienvenido a la Gestión de Minutas</h1>
         <p>Selecciona una opción:</p>
         <div className="buttons-container">
+          {user && (
+            <button className="home-button" onClick={() => navigate("/notificaciones")}>
+              Ver Notificaciones
+            </button>
+          )}
           {user && renderButtonsBasedOnRole(user.role)} {/* Pasamos el role directamente a la función */}
         </div>
       </div>

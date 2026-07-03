@@ -135,12 +135,14 @@ const EditarMinuta = () => {
           (menu) => !menu.aprobado
         );
   
-        // Agrupar los menús por semana, año y id_sucursal
+        // Agrupar los menús por semana, año y id_sucursal.
+        // Usamos el campo `year` guardado (año de la semana ISO), no dayjs(fecha).year(),
+        // porque en semanas que cruzan el fin de año (p. ej. semana 1) el año calendario
+        // de la fecha difiere del año ISO y rompería el emparejamiento de días al editar.
         const weeksAndYearsAndSucursales = menusNoAprobados.map((menu) => {
-          const menuDate = dayjs(menu.fecha);
           return {
             week: menu.semana,
-            year: menuDate.year(),
+            year: menu.year,
             id_sucursal: menu.id_sucursal.toString(), // Convertir ObjectId a string
           };
         });
@@ -153,7 +155,12 @@ const EditarMinuta = () => {
         );
   
         setAvailableWeeksAndYears(uniqueWeeksAndYearsAndSucursales);
-        setAllMenus(menusNoAprobados);
+        // Guardamos TODOS los menús (no solo los no aprobados) para el emparejamiento por día.
+        // El selector de semanas se arma solo con los no aprobados (arriba), pero al construir
+        // la semana completa necesitamos también los días ya aprobados de esa misma semana:
+        // así conservan su _id y se ACTUALIZAN (PUT) en vez de tratarse como nuevos (POST),
+        // lo que provocaba el error "Ya existe un menú registrado..." en semanas con estados mixtos.
+        setAllMenus(menusResponse.data);
       } catch (error) {
         console.error("Error al obtener menús:", error);
       } finally {
@@ -209,7 +216,7 @@ const EditarMinuta = () => {
     if (selectedWeek && selectedYear && selectedSucursal) {
       const existingMenus = allMenus.filter((menu) =>
         menu.semana === selectedWeek &&
-        dayjs(menu.fecha).year() === selectedYear &&
+        menu.year === selectedYear &&
         menu.id_sucursal.toString() === selectedSucursal._id.toString()
       );
 

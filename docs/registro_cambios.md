@@ -316,3 +316,49 @@ Archivos:
 - `server/src/menudiario/menudiario.controller.ts`
 - `server/src/menudiario/menudiario.service.ts`
 - `client/src/views/GenerarReporte.js`
+
+## Rediseño de notificaciones: campanita, página dedicada y aviso de bienvenida (02 de julio de 2026)
+
+El flujo de negocio de notificaciones (creación → aviso a administración,
+aprobación → aviso a logística, rechazo → aviso a nutricionista con motivo) ya
+funcionaba correctamente; este cambio mejora la experiencia alrededor de esas
+notificaciones, que antes vivían solo como texto plano dentro del dropdown de
+perfil del encabezado.
+
+- Se extendió `findForUser` en `notificacion.service.ts` para aceptar
+  `includeArchived` y `limit`, sin cambiar el comportamiento por defecto.
+- `GET /notificacion/mias` acepta el query param opcional `?todas=true` para
+  traer el historial completo (incluidas archivadas, hasta 200), usado por la
+  nueva página de notificaciones.
+- Se creó el hook `useNotificaciones` para centralizar el fetch, marcar como
+  leída y archivar, reutilizado por la campanita, la página y el popup.
+- Se agregó `NotificationBell`: ícono de campanita con contador de no leídas y
+  menú desplegable con las últimas 5 notificaciones, reemplazando el bloque de
+  texto plano que antes estaba embebido en `Header.js`.
+- Se agregó la página `/notificaciones` con pestañas `No leídas`, `Leídas` y
+  `Archivadas`, mostrando el historial completo.
+- Se agregó `LoginNotificationPopup`: al llegar a `Home` tras iniciar sesión,
+  si el rol tiene notificaciones no leídas se muestra un diálogo emergente una
+  única vez por sesión (controlado con `sessionStorage`), con acceso directo a
+  la página de notificaciones.
+- Se agregó un botón `Ver Notificaciones` en `Home` para todos los roles.
+
+Archivos agregados:
+
+- `client/src/hooks/useNotificaciones.js`
+- `client/src/components/NotificationBell.js`
+- `client/src/components/LoginNotificationPopup.js`
+- `client/src/views/Notificaciones.js`
+- `client/src/views/styles/Notificaciones.css`
+
+Archivos modificados:
+
+- `server/src/notificacion/notificacion.service.ts`
+- `server/src/notificacion/notificacion.controller.ts`
+- `client/src/components/Header.js`
+- `client/src/views/Home.js`
+- `client/src/auth/Login.js`
+- `client/src/AppRouter.js`
+
+Verificación: `nest build` (backend) y `react-scripts build` (frontend)
+compilan sin errores nuevos.

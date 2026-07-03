@@ -30,6 +30,7 @@ function Login() {
             localStorage.setItem('token', access_token);
             localStorage.setItem('id_user', resp.data.id);
             if (access_token) {
+                sessionStorage.removeItem('notif_popup_shown');
                 localStorage.setItem('session', 'exito');
                 window.location.replace('/home');
             } else {

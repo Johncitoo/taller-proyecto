@@ -111,10 +111,31 @@ Las notificaciones soportan:
 
 Endpoints principales:
 
-- `GET /notificacion/mias`: devuelve notificaciones del rol/usuario autenticado.
+- `GET /notificacion/mias`: devuelve notificaciones del rol/usuario autenticado
+  (no archivadas, maximo 20). Acepta el query param opcional `?todas=true`
+  para traer el historial completo, incluidas las archivadas (hasta 200), que
+  usa la pagina de notificaciones.
 - `PATCH /notificacion/:id/leida`: marca una notificacion como leida.
 - `PATCH /notificacion/:id/archivar`: archiva una notificacion.
 - `PATCH /notificacion/limpieza/leidas?dias=30`: archiva leidas antiguas, solo admin.
+
+### Interfaz de notificaciones (frontend)
+
+- `client/src/hooks/useNotificaciones.js`: hook compartido que centraliza el
+  fetch, `marcar leida` y `archivar`, reutilizado por la campanita, la pagina
+  de notificaciones y el popup de bienvenida.
+- `client/src/components/NotificationBell.js`: icono de campanita en el
+  `Header`, con contador de no leidas y un menu desplegable con las ultimas 5
+  notificaciones (icono segun `tipo`, acciones rapidas, enlace `Ver todas`).
+- `client/src/views/Notificaciones.js` (ruta `/notificaciones`): pagina
+  dedicada con el historial completo, organizada en pestañas `No leidas`,
+  `Leidas` y `Archivadas`.
+- `client/src/components/LoginNotificationPopup.js`: se monta en `Home` y, la
+  primera vez que el usuario llega tras iniciar sesion, muestra un dialogo con
+  las notificaciones no leidas del rol si existen. Usa una bandera en
+  `sessionStorage` (`notif_popup_shown`) para no repetirse en cada navegacion
+  dentro de la misma sesion; se reinicia al cerrar sesion (`Header.js`) y al
+  iniciar sesion de nuevo (`Login.js`).
 
 ## Logistica
 

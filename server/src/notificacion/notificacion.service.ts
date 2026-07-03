@@ -47,14 +47,24 @@ export class NotificacionService {
       .exec();
   }
 
-  async findForUser(targetRole: string, targetUserId: string): Promise<INotificacion[]> {
+  async findForUser(
+    targetRole: string,
+    targetUserId: string,
+    options?: { includeArchived?: boolean; limit?: number },
+  ): Promise<INotificacion[]> {
+    const { includeArchived = false, limit = 20 } = options || {};
+
+    const query: Record<string, any> = {
+      $or: [{ targetRole }, { targetUserId }],
+    };
+    if (!includeArchived) {
+      query.archivada = false;
+    }
+
     return this.model
-      .find({
-        archivada: false,
-        $or: [{ targetRole }, { targetUserId }],
-      })
+      .find(query)
       .sort({ leida: 1, createdAt: -1 })
-      .limit(20)
+      .limit(limit)
       .exec();
   }
 

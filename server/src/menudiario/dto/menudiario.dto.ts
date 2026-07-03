@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsNotEmpty, IsString, IsDate, IsArray, IsNumber } from 'class-validator';
+import { IsNotEmpty, IsString, IsDateString, IsArray, IsNumber } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
 import { PlatoFilaDTO } from './platofila.dto'; // Importa el nuevo DTO
 
@@ -11,9 +11,8 @@ export class MenuDTO {
 
   @ApiProperty()
   @IsNotEmpty()
-  @Type(() => Date)
-  @IsDate()
-  readonly fecha: Date; // Fecha de inicio
+  @IsDateString()
+  readonly fecha: string; // Fecha de inicio (ISO string; Mongoose la convierte a Date al guardar)
 
   @ApiProperty()
   @IsNotEmpty()

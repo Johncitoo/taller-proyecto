@@ -114,7 +114,6 @@ export class ProyeccionService {
         unidadMedida: ingredient.unidadmedida,
     }));
 
-    console.log(startDate, endDate, report);
     return {
         fechaInicio: startDate,
         fechaFin: endDate,

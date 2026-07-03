@@ -5,6 +5,7 @@ import {
   HttpStatus,
   BadRequestException,
   InternalServerErrorException,
+  Logger,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
@@ -20,6 +21,8 @@ const normalizeText = (value = '') =>
 
 @Injectable()
 export class MenuDiarioService {
+  private readonly logger = new Logger(MenuDiarioService.name);
+
   constructor(
     @InjectModel(MENUDIARIO.name)
     private readonly model: Model<IMenudiario>,
@@ -30,80 +33,8 @@ export class MenuDiarioService {
   ) {}
 
   async create(menuDTO: MenuDTO): Promise<IMenudiario> {
-    const { fecha, semana, year, id_sucursal } = menuDTO;
-  
-    // Validar si ya existe un menú con la misma fecha, semana, año y sucursal
-    const existingMenu = await this.model.findOne({
-      fecha,
-      semana,
-      year,
-      id_sucursal,
-    });
-  
-    if (existingMenu) {
-      throw new BadRequestException(
-        'Ya existe un menú registrado con esta fecha, semana, año y sucursal.',
-      );
-    }
-  
-    // Obtener los platos por sus IDs
-    const platosIds = menuDTO.listaplatos.map((item) => item.platoId);
-    const platos = await this.platoModel.find({
-      '_id': { $in: platosIds },
-    });
-  
-    // Clasificar los platos según su categoría
-    const platosFondoIds = platos
-      .filter((plato) => normalizeText(plato.categoria) === 'PLATO DE FONDO')
-      .map((plato) => plato._id.toString());
-  
-    const platosRestrictivosIds = platos
-      .filter((plato) =>
-        ['VEGANA/VEGETARIANA', 'GUARNICION'].includes(normalizeText(plato.categoria))
-      )
-      .map((plato) => plato._id.toString());
-  
-    // Validar que los platos de fondo no se repitan en las últimas 12 semanas
-    const last12Weeks = new Date(fecha);
-    last12Weeks.setDate(last12Weeks.getDate() - 84); // 12 semanas atrás
-  
-    const existingPlatoFondo = await this.model.findOne({
-      fecha: { $gte: last12Weeks, $lt: new Date(fecha) },
-      id_sucursal,
-      listaplatos: {
-        $elemMatch: {
-          platoId: { $in: platosFondoIds },
-        },
-      },
-    });
-  
-    if (existingPlatoFondo) {
-      throw new BadRequestException(
-        `El plato ${existingPlatoFondo.nombre} ya existe en las últimas 12 semanas para esta sucursal.`
-      );
-    }
-  
-    // Validar que los platos restrictivos no se repitan en las últimas 4 semanas
-    const last4Weeks = new Date(fecha);
-    last4Weeks.setDate(last4Weeks.getDate() - 28); // 4 semanas atrás
-  
-    const existingPlatoRestrictivo = await this.model.findOne({
-      fecha: { $gte: last4Weeks, $lt: new Date(fecha) },
-      id_sucursal,
-      listaplatos: {
-        $elemMatch: {
-          platoId: { $in: platosRestrictivosIds },
-        },
-      },
-    });
-  
-    if (existingPlatoRestrictivo) {
-      throw new BadRequestException(
-        'Un menú con los mismos platos vegetarianos, veganos o de guarnición ya existe en las últimas 4 semanas para esta sucursal.'
-      );
-    }
-  
-    // Si no hay errores, crear el nuevo menú
+    await this.validarMenu(menuDTO);
+
     const newMenu = new this.model({
       nombre: menuDTO.nombre,
       fecha: menuDTO.fecha,
@@ -115,7 +46,7 @@ export class MenuDiarioService {
       estado: 'pendiente',
       mensaje: menuDTO.mensaje,
     });
-    // Guardamos el objeto nuevo en la base de datos usando save().
+
     return await newMenu.save();
   }
 
@@ -512,8 +443,8 @@ export class MenuDiarioService {
     })
     .exec()
     .catch((error) => {
-      console.error("Error al poblar platos:", error);
-      throw new InternalServerErrorException("Error al cargar detalles de los platos.");
+      this.logger.error('Error al poblar platos:', error);
+      throw new InternalServerErrorException('Error al cargar detalles de los platos.');
     });
   
     return menus.map(menu => ({

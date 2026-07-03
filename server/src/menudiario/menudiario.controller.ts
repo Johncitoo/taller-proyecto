@@ -13,9 +13,11 @@ import {
   UseGuards,
   BadRequestException,
   NotFoundException,
+  InternalServerErrorException,
   Query,
   Patch,
   Res,
+  Logger,
 } from '@nestjs/common';
 import { PlatoService } from 'src/plato/plato.service';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
@@ -41,6 +43,8 @@ const normalizeText = (value = '') =>
 @Roles('admin', 'nutricionista', 'logistica')
 @Controller('menudiario')
 export class MenuDiarioController {
+  private readonly logger = new Logger(MenuDiarioController.name);
+
   constructor(
     private readonly menuService: MenuDiarioService,
     private readonly platoService: PlatoService,
@@ -350,8 +354,8 @@ export class MenuDiarioController {
         filePath: `/Reportes/${fileName}`,
       });
     } catch (error) {
-      console.error('Error al guardar el archivo:', error);
-      throw new Error('No se pudo generar el archivo Excel');
+      this.logger.error('Error al guardar el archivo:', error);
+      throw new InternalServerErrorException('No se pudo generar el archivo Excel');
     }
   }
 

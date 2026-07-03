@@ -11,7 +11,7 @@ const MinutaLista = () => {
   const [selectedAño, setSelectedAño] = useState(null);
   const [selectedSucursal, setSelectedSucursal] = useState(null); // Estado para la sucursal seleccionada
   const [filterSemana, setFilterSemana] = useState('');
-  const [filterAño, setFilterAño] = useState('2025');
+  const [filterAño, setFilterAño] = useState('');
   const [allWeeks, setAllWeeks] = useState([]);
   const [mostrarTabla, setMostrarTabla] = useState(false);
   const [minutasAgrupadas, setMinutasAgrupadas] = useState({});
@@ -91,15 +91,16 @@ const MinutaLista = () => {
     setMostrarTabla(true);
   };
 
-  // Filtrar por semana y año
-  const filteredWeeks = filterSemana || filterAño
-    ? allWeeks.filter((semana) => {
+  // Mostrar las semanas que tienen minutas. Si hay filtros escritos se acotan;
+  // si están vacíos se muestran todas las disponibles. Ordenadas de más reciente a más antigua.
+  const filteredWeeks = allWeeks
+    .filter((semana) => {
       const matchSemana =
         !filterSemana || semana.semana.toString().includes(filterSemana);
       const matchAño = !filterAño || semana.año.toString().includes(filterAño);
       return matchSemana && matchAño;
     })
-  : [];
+    .sort((a, b) => b.año - a.año || b.semana - a.semana);
 
   const formatMinutasForTable = (minutas) => {
     if (!minutas) return [];
@@ -156,10 +157,24 @@ const MinutaLista = () => {
               min={1}
             />
           </div>
+          <div className="filter-container">
+            <h2>&nbsp;</h2>
+            <button
+              type="button"
+              className="week-button"
+              onClick={() => {
+                setMostrarTabla(false);
+                setFilterAño('');
+                setFilterSemana('');
+              }}
+            >
+              Ver todas las semanas
+            </button>
+          </div>
         </div>
 
         <div className="weeks-container">
-          {(filterSemana && filterAño.length > 0) && (
+          {filteredWeeks.length > 0 ? (
             <div className="filtered-weeks">
               {filteredWeeks.map((semana) => {
                 const sucursalNombre = sucursalesDict[semana.sucursalId] || 'Sin Sucursal'; // Obtener nombre de la sucursal
@@ -174,13 +189,11 @@ const MinutaLista = () => {
                 );
               })}
             </div>
-          )}
-
-          {(!(filterSemana || filterAño || filteredWeeks)) && (
+          ) : (
             <p>
-              {filterSemana 
-                ? "No hay semanas que coincidan con el filtro."
-                : "Ingrese un filtro para ver las semanas."}  
+              {allWeeks.length === 0
+                ? "No hay minutas aprobadas registradas todavía."
+                : "No hay semanas que coincidan con el filtro."}
             </p>
           )}
         </div>

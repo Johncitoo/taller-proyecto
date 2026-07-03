@@ -50,11 +50,45 @@ aviso cuando una minuta queda aprobada para revisar compra de ingredientes.
    - Nutricionista recibe una notificación con el motivo.
    - La minuta puede revisarse desde `Editar Minutas`.
 
-## Caso 4: lectura de notificaciones
+## Caso 4: lectura de notificaciones desde la campanita
 
 1. Iniciar sesión con un usuario del rol notificado.
-2. Revisar el bloque `Notificaciones` en el encabezado.
-3. Presionar `Marcar leída`.
-4. Resultado esperado:
-   - La notificación cambia a leída.
-   - Disminuye el contador de pendientes.
+2. Revisar el ícono de campanita (con contador de no leídas) en el encabezado.
+3. Presionar la campanita para desplegar las últimas 5 notificaciones.
+4. Presionar `Marcar leída`.
+5. Resultado esperado:
+   - La notificación cambia a leída y deja de resaltarse en amarillo.
+   - Disminuye el contador de la campanita.
+
+## Caso 5: notificación emergente al iniciar sesión
+
+1. Generar una notificación no leída para un rol (por ejemplo, crear una
+   minuta como nutricionista para que el admin reciba el aviso).
+2. Iniciar sesión con el usuario de ese rol (o cerrar sesión y volver a
+   entrar si ya estaba logueado).
+3. Resultado esperado:
+   - Al llegar a `Home`, aparece automáticamente un diálogo emergente
+     indicando "Tienes N notificación(es) nueva(s)" con el título y mensaje
+     de cada una (hasta 5).
+   - El diálogo ofrece `Ver todas` (navega a `/notificaciones`) y
+     `Entendido` (lo cierra sin marcar como leída).
+   - Si se navega dentro de la app y se vuelve a `Home` sin cerrar sesión,
+     el popup no debe reaparecer (solo se muestra una vez por inicio de
+     sesión).
+   - Al cerrar sesión y volver a entrar, el popup puede volver a aparecer si
+     quedan notificaciones no leídas.
+
+## Caso 6: página de notificaciones
+
+1. Iniciar sesión con cualquier rol.
+2. Ir a `Ver Notificaciones` desde `Home`, o presionar `Ver todas` desde la
+   campanita o el popup de bienvenida.
+3. Resultado esperado:
+   - Se muestra la página `/notificaciones` con tres pestañas: `No leídas`,
+     `Leídas` y `Archivadas`.
+   - Cada notificación muestra ícono según tipo, título, mensaje y fecha.
+   - Presionar `Marcar leída` mueve la notificación de la pestaña `No
+     leídas` a `Leídas`.
+   - Presionar `Archivar` la mueve a la pestaña `Archivadas` (a diferencia
+     de la campanita, aquí no desaparece de la lista, solo cambia de
+     pestaña).
