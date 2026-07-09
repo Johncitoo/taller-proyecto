@@ -17,12 +17,14 @@ import Estructura from './views/EstructuraAlimentaria';
 import Sucursales from './views/Sucursales';
 import LogisticaCompras from './views/LogisticaCompras';
 import Notificaciones from './views/Notificaciones';
+import { NotificacionesProvider } from './hooks/useNotificaciones';
 
 function AppRouter() {
   const token = localStorage.getItem('token');
 
   return (
     <Router>
+      <NotificacionesProvider>
       <Routes>
         <Route path="/" element={token ? <Navigate to="/home" /> : <Login />} />
         <Route path="/home" element={token ? <Home/> : <Login />} />
@@ -42,6 +44,7 @@ function AppRouter() {
         <Route path="/logistica-compras" element={token ? <LogisticaCompras /> : <Navigate to="/login" />} />
         <Route path="/notificaciones" element={token ? <Notificaciones /> : <Navigate to="/login" />} />
       </Routes>
+      </NotificacionesProvider>
     </Router>
   );
 }

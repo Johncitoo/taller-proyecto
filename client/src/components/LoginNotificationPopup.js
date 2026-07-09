@@ -25,12 +25,12 @@ const LoginNotificationPopup = () => {
     if (sessionStorage.getItem(POPUP_FLAG)) return;
 
     sessionStorage.setItem(POPUP_FLAG, 'true');
-    if (notifications.some((n) => !n.leida)) {
+    if (notifications.some((n) => !n.leida && !n.archivada)) {
       setOpen(true);
     }
   }, [loading, notifications]);
 
-  const noLeidas = notifications.filter((n) => !n.leida);
+  const noLeidas = notifications.filter((n) => !n.leida && !n.archivada);
   const visibles = noLeidas.slice(0, 5);
   const restantes = noLeidas.length - visibles.length;
 

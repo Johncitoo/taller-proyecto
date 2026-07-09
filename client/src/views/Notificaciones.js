@@ -14,7 +14,7 @@ import './styles/Notificaciones.css';
 const TABS = ['no_leidas', 'leidas', 'archivadas'];
 
 const Notificaciones = () => {
-  const { notifications, loading, markAsRead, archive } = useNotificaciones({ todas: true });
+  const { notifications, loading, markAsRead, archive } = useNotificaciones();
   const [tab, setTab] = useState(0);
   const navigate = useNavigate();
 

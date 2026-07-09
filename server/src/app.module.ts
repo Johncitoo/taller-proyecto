@@ -1,3 +1,4 @@
+import { join } from 'path';
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { AppController } from './app.controller';
@@ -18,7 +19,14 @@ import { NotificacionModule } from './notificacion/notificacion.module';
 @Module({
   imports: [
     ConfigModule.forRoot({
-      envFilePath: ['.env.development', 'server/.env.development'],
+      // Rutas absolutas basadas en la ubicación del módulo, no en el cwd del
+      // proceso. Así funciona igual se lance desde la raíz (`pnpm run dev`) o
+      // desde server/ (`pnpm run start:dev`). __dirname apunta a server/dist
+      // (o server/src con ts-node); en ambos casos server/ está un nivel arriba.
+      envFilePath: [
+        join(__dirname, '..', '.env.development'), // server/.env.development (prioridad)
+        join(__dirname, '..', '..', '.env.development'), // raíz del proyecto (respaldo)
+      ],
       isGlobal: true,
     }),
     MongooseModule.forRootAsync({

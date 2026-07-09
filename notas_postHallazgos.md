@@ -5,8 +5,22 @@ Errores encontrados que no estaban en [notas_hallazgos.md](notas_hallazgos.md) y
 ## Lista de hallazgos
 - Backend URL indefinida en el login (se intentaba `undefinedauth/signin` por falta de `REACT_APP_BACK_URL`).
   - Solucion: crear [client/.env](client/.env) con `REACT_APP_BACK_URL=http://localhost:3005/api/v1/`.
-- `ConfigModule` no cargaba variables al estar solo en `server/.env.development`.
-  - Solucion: agregar [/.env.development](.env.development) en la raiz con `URI_MONGODB`, `JWT_SECRET` y `PORT`.
+- `ConfigModule` no cargaba las variables en el flujo de desarrollo.
+  - Causa: el `envFilePath` original era relativo al `cwd` del proceso. Como
+    `pnpm run dev` y `pnpm run start:dev` dejan el cwd en `server/`, la entrada
+    `'.env.development'` resolvia a `server/.env.development` y la entrada
+    `'server/.env.development'` a `server/server/.env.development` (que nunca
+    existe). El `.env.development` de la raiz solo lo usa Docker, que lo inyecta
+    directo via `env_file` en `compose.yaml`. Por eso, si solo se creaba el
+    `.env.development` de la raiz, el backend arrancaba sin variables y fallaba
+    con `JwtStrategy requires a secret or key`.
+  - Solucion: crear el archivo con las variables (`URI_MONGODB`, `JWT_SECRET`,
+    `PORT`, etc.) en [server/.env.development](server/.env.development), que es el
+    que realmente se lee en desarrollo. Ademas, el `envFilePath` en
+    [server/src/app.module.ts](server/src/app.module.ts) se cambio a rutas
+    absolutas basadas en `__dirname`, de modo que carga tanto
+    `server/.env.development` como el `.env.development` de la raiz sin depender
+    del cwd desde donde se lance el proceso.
 - JWT fallaba al firmar por falta de `EXPIRES_IN` y `APP_URL`.
   - Solucion: agregar `EXPIRES_IN=1d` y `APP_URL=http://localhost:3000` en [/.env.development](.env.development) y [server/.env.development](server/.env.development).
 - Logs de error del backend no mostraban el detalle (solo `{}`).

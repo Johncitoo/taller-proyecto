@@ -45,7 +45,8 @@ const NotificationBell = () => {
   const handleOpen = (event) => setAnchorEl(event.currentTarget);
   const handleClose = () => setAnchorEl(null);
 
-  const recientes = notifications.slice(0, 5);
+  // El estado compartido incluye archivadas; en la campanita solo mostramos las activas.
+  const recientes = notifications.filter((n) => !n.archivada).slice(0, 5);
 
   return (
     <>

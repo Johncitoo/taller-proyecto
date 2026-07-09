@@ -1,8 +1,5 @@
 # Documentacion del proyecto PG-MINUTAS
 
-El registro exhaustivo de cambios por commit se mantiene en
-[registro_cambios.md](registro_cambios.md).
-
 ## Resumen
 
 PG-MINUTAS es una aplicacion fullstack para gestionar minutas semanales,
